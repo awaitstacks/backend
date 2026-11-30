@@ -1,3 +1,4 @@
+
 // import validator from "validator";
 // import bcrypt from "bcrypt";
 // import mongoose from "mongoose";
@@ -196,1635 +197,7 @@
 //     res.json({ success: false, message: error.message });
 //   }
 // };
-// // const addToTrolly = async (req, res) => {
-// //   try {
-// //     const {
-// //       tourId,
-// //       travellers = [],
-// //       billingAddress,
-// //       bookingType,
-// //       contact,
-// //     } = req.body;
-// //     const userId = req.user._id;
-// //     const mobile = (contact?.mobile || "").trim();
-// //     if (!mobile) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Mobile number is required.",
-// //       });
-// //     }
 
-// //     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message:
-// //           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-// //       });
-// //     }
-// //     // Validate required fields
-// //     if (!tourId) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Tour ID is required.",
-// //       });
-// //     }
-
-// //     // Fetch the tour
-// //     const tour = await tourModel.findById(tourId);
-// //     if (!tour) {
-// //       return res.status(404).json({
-// //         success: false,
-// //         message: "Tour not found.",
-// //       });
-// //     }
-
-// //     let totalAdvance = 0;
-// //     let totalBalance = 0;
-// //     const updatedTravellers = [];
-
-// //     for (const trav of travellers) {
-// //       const age = Number(trav.age);
-
-// //       // --- Age-based validation check ---
-// //       if (isNaN(age) || age < 1 || (age >= 1 && age <= 5)) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Invalid age for traveller ${trav.firstName || "Unknown"
-// //             }. Age must be a number greater than 5.`,
-// //         });
-// //       }
-
-// //       // --- Package Type Validation ---
-// //       if (
-// //         !trav.packageType ||
-// //         !["main", "variant"].includes(trav.packageType)
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid package type for traveller: ${trav.firstName || "Unknown"
-// //             }. Must be 'main' or 'variant'.`,
-// //         });
-// //       }
-
-// //       if (
-// //         trav.packageType === "variant" &&
-// //         (trav.variantPackageIndex === null || isNaN(trav.variantPackageIndex))
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Variant package index is required for traveller: ${trav.firstName || "Unknown"
-// //             }.`,
-// //         });
-// //       }
-
-// //       // Select package data based on traveller's packageType
-// //       let selectedPackage = tour;
-// //       if (trav.packageType === "variant") {
-// //         if (!tour.variantPackage[trav.variantPackageIndex]) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Variant package at index ${trav.variantPackageIndex
-// //               } does not exist for traveller: ${trav.firstName || "Unknown"}.`,
-// //           });
-// //         }
-// //         selectedPackage = tour.variantPackage[trav.variantPackageIndex];
-// //       }
-
-// //       // --- Boarding Point Validation ---
-// //       if (!trav.boardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Boarding point is required for traveller: ${trav.firstName || "Unknown"
-// //             }`,
-// //         });
-// //       }
-
-// //       const validBoarding = selectedPackage.boardingPoints?.find(
-// //         (bp) => bp.stationCode === trav.boardingPoint.stationCode,
-// //       );
-
-// //       if (!validBoarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid boarding point for traveller: ${trav.firstName || "Unknown"
-// //             }`,
-// //         });
-// //       }
-
-// //       const selectedBoarding = {
-// //         stationCode: validBoarding.stationCode,
-// //         stationName: validBoarding.stationName,
-// //       };
-
-// //       // --- Deboarding Point Validation ---
-// //       if (!trav.deboardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Deboarding point is required for traveller: ${trav.firstName || "Unknown"
-// //             }`,
-// //         });
-// //       }
-
-// //       const validDeboarding = selectedPackage.deboardingPoints?.find(
-// //         (dp) => dp.stationCode === trav.deboardingPoint.stationCode,
-// //       );
-
-// //       if (!validDeboarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid deboarding point for traveller: ${trav.firstName || "Unknown"
-// //             }`,
-// //         });
-// //       }
-
-// //       const selectedDeboarding = {
-// //         stationCode: validDeboarding.stationCode,
-// //         stationName: validDeboarding.stationName,
-// //       };
-
-// //       // --- Add-on Validation ---
-// //       let addonPrice = 0;
-// //       let selectedAddonData = null;
-// //       if (trav.selectedAddon?.name) {
-// //         const validAddon = selectedPackage.addons?.find(
-// //           (a) => a.name === trav.selectedAddon.name,
-// //         );
-// //         if (!validAddon) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Invalid add-on for traveller: ${trav.firstName || "Unknown"
-// //               }`,
-// //           });
-// //         }
-// //         addonPrice = Number(validAddon.amount) || 0;
-// //         selectedAddonData = {
-// //           name: validAddon.name,
-// //           price: validAddon.amount,
-// //         };
-// //       }
-
-// //       let travellerAdvance = 0;
-// //       let travellerBalance = 0;
-
-// //       // --- Age-based pricing logic ---
-// //       if (age >= 11) {
-// //         // Adult pricing (age 11 and above)
-// //         travellerAdvance = Number(selectedPackage.advanceAmount?.adult) || 0;
-// //         switch (trav.sharingType?.toLowerCase()) {
-// //           case "double":
-// //             travellerBalance = Number(selectedPackage.balanceDouble) || 0;
-// //             break;
-// //           case "triple":
-// //             travellerBalance = Number(selectedPackage.balanceTriple) || 0;
-// //             break;
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for adult traveller: ${trav.firstName || "Unknown"
-// //                 }`,
-// //             });
-// //         }
-// //       } else if (age >= 6 && age <= 10) {
-// //         // Child pricing (age 6 to 10)
-// //         travellerAdvance = Number(selectedPackage.advanceAmount?.child) || 0;
-// //         switch (trav.sharingType?.toLowerCase()) {
-// //           case "withberth":
-// //             travellerBalance =
-// //               Number(selectedPackage.balanceChildWithBerth) || 0;
-// //             break;
-// //           case "withoutberth":
-// //             travellerBalance =
-// //               Number(selectedPackage.balanceChildWithoutBerth) || 0;
-// //             break;
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for child traveller: ${trav.firstName || "Unknown"
-// //                 }`,
-// //             });
-// //         }
-// //       }
-
-// //       travellerAdvance += addonPrice;
-// //       if (isNaN(travellerAdvance) || isNaN(travellerBalance)) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Could not calculate prices for traveller ${trav.firstName || "Unknown"
-// //             }. Please check tour prices.`,
-// //         });
-// //       }
-
-// //       totalAdvance += travellerAdvance;
-// //       totalBalance += travellerBalance;
-
-// //       updatedTravellers.push({
-// //         ...trav,
-// //         boardingPoint: selectedBoarding,
-// //         deboardingPoint: selectedDeboarding,
-// //         selectedAddon: selectedAddonData,
-// //         remarks: trav.remarks || null,
-// //         packageType: trav.packageType,
-// //         variantPackageIndex:
-// //           trav.packageType === "variant" ? trav.variantPackageIndex : null,
-// //       });
-// //     }
-
-// //     // ────────────────────────────────────────────────
-// //     //          TNR GENERATION – AA11AA format
-// //     // ────────────────────────────────────────────────
-// //     let tnr;
-// //     let attempts = 0;
-// //     const maxAttempts = 10;
-// //     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-// //     const digits = "0123456789";
-
-// //     while (attempts < maxAttempts) {
-// //       tnr =
-// //         letters.charAt(Math.floor(Math.random() * letters.length)) +
-// //         letters.charAt(Math.floor(Math.random() * letters.length)) +
-// //         digits.charAt(Math.floor(Math.random() * digits.length)) +
-// //         digits.charAt(Math.floor(Math.random() * digits.length)) +
-// //         letters.charAt(Math.floor(Math.random() * letters.length)) +
-// //         letters.charAt(Math.floor(Math.random() * letters.length));
-
-// //       const conflict = await tourBookingModel.exists({ tnr });
-// //       if (!conflict) {
-// //         break;
-// //       }
-// //       attempts++;
-// //     }
-
-// //     if (attempts >= maxAttempts) {
-// //       return res.status(503).json({
-// //         success: false,
-// //         message:
-// //           "Unable to generate unique booking reference right now. Please try again in a moment.",
-// //       });
-// //     }
-
-// //     // Prepare booking data for tourBookingModel
-// //     const bookingData = {
-// //       userId,
-// //       tourId,
-// //       tnr, // ← added here
-// //       userData: {
-// //         id: userId,
-// //       },
-// //       tourData: {
-// //         id: tour._id,
-// //         title: tour.title,
-// //         titleImage: tour.titleImage,
-// //         // Store main package duration and price as default
-// //         duration: tour.duration,
-// //         price: tour.price,
-// //       },
-// //       travellers: updatedTravellers,
-// //       billingAddress: billingAddress || {},
-// //       contact: {
-// //         email: contact?.email,
-// //         mobile: contact?.mobile,
-// //       },
-// //       bookingType: bookingType || "online",
-// //       payment: {
-// //         advance: {
-// //           amount: totalAdvance,
-// //         },
-// //         balance: {
-// //           amount: totalBalance,
-// //         },
-// //       },
-// //       status: "pending",
-// //       bookingDate: new Date(),
-// //       emergencyContact: null,
-// //       termsAgreed: false,
-// //       termsAgreedAt: null,
-// //     };
-
-// //     const newBooking = new tourBookingModel(bookingData);
-// //     await newBooking.save();
-
-// //     return res.status(201).json({
-// //       success: true,
-// //       message: "Booking added to trolley successfully.",
-// //       booking: newBooking,
-// //     });
-// //   } catch (error) {
-// //     return res.status(500).json({
-// //       success: false,
-// //       message: "Internal server error.",
-// //     });
-// //   }
-// // };
-
-// // const addToTrolly = async (req, res) => {
-// //   try {
-// //     const {
-// //       tourId,
-// //       travellers = [],
-// //       billingAddress,
-// //       bookingType,
-// //       contact,
-// //     } = req.body;
-
-// //     const userId = req.user._id;
-
-// //     // --------------------------------------------------
-// //     // MOBILE VALIDATION
-// //     // --------------------------------------------------
-
-// //     const mobile = (contact?.mobile || "").trim();
-
-// //     if (!mobile) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Mobile number is required.",
-// //       });
-// //     }
-
-// //     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message:
-// //           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // TOUR ID VALIDATION
-// //     // --------------------------------------------------
-
-// //     if (!tourId) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Tour ID is required.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // FETCH TOUR
-// //     // --------------------------------------------------
-
-// //     const tour = await tourModel.findById(tourId);
-
-// //     if (!tour) {
-// //       return res.status(404).json({
-// //         success: false,
-// //         message: "Tour not found.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // TOTALS
-// //     // --------------------------------------------------
-
-// //     let totalAdvance = 0;
-// //     let totalBalance = 0;
-
-// //     // This is only for calculation/debugging.
-// //     // Booking payment calculation remains same.
-// //     let totalAddons = 0;
-
-// //     const updatedTravellers = [];
-
-// //     // ==================================================
-// //     // TRAVELLERS
-// //     // ==================================================
-
-// //     for (const trav of travellers) {
-// //       const age = Number(trav.age);
-
-// //       // ------------------------------------------------
-// //       // AGE VALIDATION
-// //       // ------------------------------------------------
-
-// //       if (
-// //         isNaN(age) ||
-// //         age < 1 ||
-// //         (age >= 1 && age <= 5)
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Invalid age for traveller ${
-// //             trav.firstName || "Unknown"
-// //           }. Age must be a number greater than 5.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // PACKAGE TYPE
-// //       // ------------------------------------------------
-
-// //       if (
-// //         !trav.packageType ||
-// //         !["main", "variant"].includes(
-// //           trav.packageType
-// //         )
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid package type for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }. Must be 'main' or 'variant'.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // VARIANT PACKAGE
-// //       // ------------------------------------------------
-
-// //       if (
-// //         trav.packageType === "variant" &&
-// //         (trav.variantPackageIndex === null ||
-// //           isNaN(trav.variantPackageIndex))
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Variant package index is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // SELECT PACKAGE
-// //       // ------------------------------------------------
-
-// //       let selectedPackage = tour;
-
-// //       if (trav.packageType === "variant") {
-// //         if (
-// //           !tour.variantPackage?.[
-// //             trav.variantPackageIndex
-// //           ]
-// //         ) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Variant package at index ${
-// //               trav.variantPackageIndex
-// //             } does not exist for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         selectedPackage =
-// //           tour.variantPackage[
-// //             trav.variantPackageIndex
-// //           ];
-// //       }
-
-// //       // =================================================
-// //       // BOARDING POINT
-// //       // =================================================
-
-// //       if (!trav.boardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Boarding point is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const validBoarding =
-// //         selectedPackage.boardingPoints?.find(
-// //           (bp) =>
-// //             bp.stationCode ===
-// //             trav.boardingPoint.stationCode
-// //         );
-
-// //       if (!validBoarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid boarding point for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const selectedBoarding = {
-// //         stationCode: validBoarding.stationCode,
-// //         stationName: validBoarding.stationName,
-// //       };
-
-// //       // =================================================
-// //       // DEBOARDING POINT
-// //       // =================================================
-
-// //       if (!trav.deboardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Deboarding point is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const validDeboarding =
-// //         selectedPackage.deboardingPoints?.find(
-// //           (dp) =>
-// //             dp.stationCode ===
-// //             trav.deboardingPoint.stationCode
-// //         );
-
-// //       if (!validDeboarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid deboarding point for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const selectedDeboarding = {
-// //         stationCode:
-// //           validDeboarding.stationCode,
-// //         stationName:
-// //           validDeboarding.stationName,
-// //       };
-
-// //       // =================================================
-// //       // NEW TRAIN ADDONS VALIDATION
-// //       // =================================================
-
-// //       let addonPrice = 0;
-
-// //       const selectedAddons = Array.isArray(
-// //         trav.selectedAddons
-// //       )
-// //         ? trav.selectedAddons
-// //         : [];
-
-// //       const validatedAddons = [];
-
-// //       for (const selectedAddon of selectedAddons) {
-// //         const trainIndex = Number(
-// //           selectedAddon.trainIndex
-// //         );
-
-// //         // ----------------------------------------------
-// //         // TRAIN EXISTS?
-// //         // ----------------------------------------------
-
-// //         const train =
-// //           selectedPackage.trainDetails?.[
-// //             trainIndex
-// //           ];
-
-// //         if (!train) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Invalid train selection for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         // ----------------------------------------------
-// //         // ADDON ID
-// //         // ----------------------------------------------
-
-// //         const selectedAddonId =
-// //           selectedAddon.addonId;
-
-// //         // ----------------------------------------------
-// //         // FIND VALID ADDON FROM TRAIN
-// //         // ----------------------------------------------
-
-// //         const validAddon =
-// //           train.addons?.find(
-// //             (addon) =>
-// //               String(
-// //                 addon._id ||
-// //                   addon.id
-// //               ) ===
-// //               String(selectedAddonId)
-// //           );
-
-// //         if (!validAddon) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Invalid add-on "${selectedAddon.name || ""}" for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         const currentAddonPrice =
-// //           Number(validAddon.amount) || 0;
-
-// //         addonPrice += currentAddonPrice;
-
-// //         totalAddons += currentAddonPrice;
-
-// //         // ----------------------------------------------
-// //         // STORE ONLY VALID TRAIN/ADDON DATA
-// //         // ----------------------------------------------
-
-// //         validatedAddons.push({
-// //           trainIndex,
-
-// //           trainNo: train.trainNo,
-
-// //           trainName: train.trainName,
-
-// //           tripType: train.tripType,
-
-// //           addonId:
-// //             validAddon._id ||
-// //             validAddon.id,
-
-// //           name: validAddon.name,
-
-// //           amount: currentAddonPrice,
-// //         });
-// //       }
-
-// //       // =================================================
-// //       // EXISTING PRICE CALCULATION
-// //       // =================================================
-
-// //       let travellerAdvance = 0;
-// //       let travellerBalance = 0;
-
-// //       // -------------------------------------------------
-// //       // ADULT
-// //       // -------------------------------------------------
-
-// //       if (age >= 11) {
-// //         travellerAdvance =
-// //           Number(
-// //             selectedPackage.advanceAmount
-// //               ?.adult
-// //           ) || 0;
-
-// //         switch (
-// //           trav.sharingType?.toLowerCase()
-// //         ) {
-// //           case "double":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceDouble
-// //               ) || 0;
-// //             break;
-
-// //           case "triple":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceTriple
-// //               ) || 0;
-// //             break;
-
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for adult traveller: ${
-// //                 trav.firstName || "Unknown"
-// //               }.`,
-// //             });
-// //         }
-// //       }
-
-// //       // -------------------------------------------------
-// //       // CHILD
-// //       // -------------------------------------------------
-
-// //       else if (age >= 6 && age <= 10) {
-// //         travellerAdvance =
-// //           Number(
-// //             selectedPackage.advanceAmount
-// //               ?.child
-// //           ) || 0;
-
-// //         switch (
-// //           trav.sharingType?.toLowerCase()
-// //         ) {
-// //           case "withberth":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceChildWithBerth
-// //               ) || 0;
-// //             break;
-
-// //           case "withoutberth":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceChildWithoutBerth
-// //               ) || 0;
-// //             break;
-
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for child traveller: ${
-// //                 trav.firstName || "Unknown"
-// //               }.`,
-// //             });
-// //         }
-// //       }
-
-// //       // =================================================
-// //       // ADDONS ONLY ADDED TO ADVANCE
-// //       // =================================================
-
-// //       travellerAdvance += addonPrice;
-
-// //       // ------------------------------------------------
-// //       // NAN CHECK
-// //       // ------------------------------------------------
-
-// //       if (
-// //         isNaN(travellerAdvance) ||
-// //         isNaN(travellerBalance)
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Could not calculate prices for traveller ${
-// //             trav.firstName || "Unknown"
-// //           }. Please check tour prices.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // TOTALS
-// //       // ------------------------------------------------
-
-// //       totalAdvance += travellerAdvance;
-
-// //       totalBalance += travellerBalance;
-
-// //       // =================================================
-// //       // SAVE TRAVELLER
-// //       // =================================================
-
-// //       updatedTravellers.push({
-// //         ...trav,
-
-// //         boardingPoint:
-// //           selectedBoarding,
-
-// //         deboardingPoint:
-// //           selectedDeboarding,
-
-// //         // NEW
-// //         selectedAddons:
-// //           validatedAddons,
-
-// //         remarks:
-// //           trav.remarks || null,
-
-// //         packageType:
-// //           trav.packageType,
-
-// //         variantPackageIndex:
-// //           trav.packageType === "variant"
-// //             ? trav.variantPackageIndex
-// //             : null,
-// //       });
-// //     }
-
-// //     // ==================================================
-// //     // TNR GENERATION
-// //     // ==================================================
-
-// //     let tnr;
-
-// //     let attempts = 0;
-
-// //     const maxAttempts = 10;
-
-// //     const letters =
-// //       "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-// //     const digits =
-// //       "0123456789";
-
-// //     while (attempts < maxAttempts) {
-// //       tnr =
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         digits.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               digits.length
-// //           )
-// //         ) +
-// //         digits.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               digits.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         );
-
-// //       const conflict =
-// //         await tourBookingModel.exists({
-// //           tnr,
-// //         });
-
-// //       if (!conflict) {
-// //         break;
-// //       }
-
-// //       attempts++;
-// //     }
-
-// //     if (attempts >= maxAttempts) {
-// //       return res.status(503).json({
-// //         success: false,
-// //         message:
-// //           "Unable to generate unique booking reference right now. Please try again in a moment.",
-// //       });
-// //     }
-
-// //     // ==================================================
-// //     // BOOKING DATA
-// //     // ==================================================
-
-// //     const bookingData = {
-// //       userId,
-
-// //       tourId,
-
-// //       tnr,
-
-// //       userData: {
-// //         id: userId,
-// //       },
-
-// //       tourData: {
-// //         id: tour._id,
-
-// //         title: tour.title,
-
-// //         titleImage: tour.titleImage,
-
-// //         duration: tour.duration,
-
-// //         price: tour.price,
-// //       },
-
-// //       travellers:
-// //         updatedTravellers,
-
-// //       billingAddress:
-// //         billingAddress || {},
-
-// //       contact: {
-// //         email: contact?.email,
-
-// //         mobile: contact?.mobile,
-// //       },
-
-// //       bookingType:
-// //         bookingType || "online",
-
-// //       payment: {
-// //         advance: {
-// //           amount: totalAdvance,
-// //         },
-
-// //         balance: {
-// //           amount: totalBalance,
-// //         },
-// //       },
-
-// //       status: "pending",
-
-// //       bookingDate: new Date(),
-
-// //       emergencyContact: null,
-
-// //       termsAgreed: false,
-
-// //       termsAgreedAt: null,
-// //     };
-
-// //     // ==================================================
-// //     // SAVE
-// //     // ==================================================
-
-// //     const newBooking =
-// //       new tourBookingModel(
-// //         bookingData
-// //       );
-
-// //     await newBooking.save();
-
-// //     // ==================================================
-// //     // RESPONSE
-// //     // ==================================================
-
-// //     return res.status(201).json({
-// //       success: true,
-
-// //       message:
-// //         "Booking added to trolley successfully.",
-
-// //       booking: newBooking,
-
-// //       // Optional response data
-// //       addonsTotal: totalAddons,
-
-// //       advanceAmount: totalAdvance,
-
-// //       balanceAmount: totalBalance,
-// //     });
-// //   } catch (error) {
-// //     console.error(
-// //       "ADD TO TROLLY ERROR:",
-// //       error
-// //     );
-
-// //     return res.status(500).json({
-// //       success: false,
-// //       message:
-// //         "Internal server error.",
-// //     });
-// //   }
-// // };
-
-
-// // const addToTrolly = async (req, res) => {
-// //   try {
-// //     const {
-// //       tourId,
-// //       travellers = [],
-// //       billingAddress,
-// //       bookingType,
-// //       contact,
-// //     } = req.body;
-
-// //     const userId = req.user._id;
-
-// //     // --------------------------------------------------
-// //     // MOBILE VALIDATION
-// //     // --------------------------------------------------
-
-// //     const mobile = (contact?.mobile || "").trim();
-
-// //     if (!mobile) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Mobile number is required.",
-// //       });
-// //     }
-
-// //     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message:
-// //           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // TOUR ID VALIDATION
-// //     // --------------------------------------------------
-
-// //     if (!tourId) {
-// //       return res.status(400).json({
-// //         success: false,
-// //         message: "Tour ID is required.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // FETCH TOUR
-// //     // --------------------------------------------------
-
-// //     const tour = await tourModel.findById(tourId);
-
-// //     if (!tour) {
-// //       return res.status(404).json({
-// //         success: false,
-// //         message: "Tour not found.",
-// //       });
-// //     }
-
-// //     // --------------------------------------------------
-// //     // TOTALS
-// //     // --------------------------------------------------
-
-// //     let totalAdvance = 0;
-// //     let totalBalance = 0;
-
-// //     // This is only for calculation/debugging.
-// //     // Booking payment calculation remains same.
-// //     let totalAddons = 0;
-
-// //     const updatedTravellers = [];
-
-// //     // ==================================================
-// //     // TRAVELLERS
-// //     // ==================================================
-
-// //     for (const trav of travellers) {
-// //       const age = Number(trav.age);
-
-// //       // ------------------------------------------------
-// //       // AGE VALIDATION
-// //       // ------------------------------------------------
-
-// //       if (
-// //         isNaN(age) ||
-// //         age < 1 ||
-// //         (age >= 1 && age <= 5)
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Invalid age for traveller ${
-// //             trav.firstName || "Unknown"
-// //           }. Age must be a number greater than 5.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // PACKAGE TYPE
-// //       // ------------------------------------------------
-
-// //       if (
-// //         !trav.packageType ||
-// //         !["main", "variant"].includes(
-// //           trav.packageType
-// //         )
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid package type for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }. Must be 'main' or 'variant'.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // VARIANT PACKAGE
-// //       // ------------------------------------------------
-
-// //       if (
-// //         trav.packageType === "variant" &&
-// //         (trav.variantPackageIndex === null ||
-// //           isNaN(trav.variantPackageIndex))
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Variant package index is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // SELECT PACKAGE
-// //       // ------------------------------------------------
-
-// //       let selectedPackage = tour;
-
-// //       if (trav.packageType === "variant") {
-// //         if (
-// //           !tour.variantPackage?.[
-// //             trav.variantPackageIndex
-// //           ]
-// //         ) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Variant package at index ${
-// //               trav.variantPackageIndex
-// //             } does not exist for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         selectedPackage =
-// //           tour.variantPackage[
-// //             trav.variantPackageIndex
-// //           ];
-// //       }
-
-// //       // =================================================
-// //       // BOARDING POINT
-// //       // =================================================
-
-// //       if (!trav.boardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Boarding point is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const validBoarding =
-// //         selectedPackage.boardingPoints?.find(
-// //           (bp) =>
-// //             bp.stationCode ===
-// //             trav.boardingPoint.stationCode
-// //         );
-
-// //       if (!validBoarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid boarding point for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const selectedBoarding = {
-// //         stationCode: validBoarding.stationCode,
-// //         stationName: validBoarding.stationName,
-// //       };
-
-// //       // =================================================
-// //       // DEBOARDING POINT
-// //       // =================================================
-
-// //       if (!trav.deboardingPoint) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Deboarding point is required for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const validDeboarding =
-// //         selectedPackage.deboardingPoints?.find(
-// //           (dp) =>
-// //             dp.stationCode ===
-// //             trav.deboardingPoint.stationCode
-// //         );
-
-// //       if (!validDeboarding) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Invalid deboarding point for traveller: ${
-// //             trav.firstName || "Unknown"
-// //           }`,
-// //         });
-// //       }
-
-// //       const selectedDeboarding = {
-// //         stationCode:
-// //           validDeboarding.stationCode,
-// //         stationName:
-// //           validDeboarding.stationName,
-// //       };
-
-// //       // =================================================
-// //       // NEW TRAIN ADDONS VALIDATION
-// //       // =================================================
-
-// //       let addonPrice = 0;
-
-// //       const selectedAddons = Array.isArray(
-// //         trav.selectedAddons
-// //       )
-// //         ? trav.selectedAddons
-// //         : [];
-
-// //       const validatedAddons = [];
-
-// //       for (const selectedAddon of selectedAddons) {
-// //         const selectedAddonId =
-// //           selectedAddon.addonId;
-
-// //         // ----------------------------------------------
-// //         // ADDON IS OPTIONAL PER TRAIN/TRIP LEG
-// //         // ----------------------------------------------
-// //         // Customer may leave a leg as "No Add-on" — that entry arrives
-// //         // with no addonId (null/undefined/empty string). This is NOT
-// //         // an error, just skip it and move to the next leg. Only entries
-// //         // where the customer actually picked an addon get validated.
-// //         if (
-// //           selectedAddonId === null ||
-// //           selectedAddonId === undefined ||
-// //           selectedAddonId === ""
-// //         ) {
-// //           continue;
-// //         }
-
-// //         const trainIndex = Number(
-// //           selectedAddon.trainIndex
-// //         );
-
-// //         // ----------------------------------------------
-// //         // TRAIN EXISTS?
-// //         // ----------------------------------------------
-
-// //         const train =
-// //           selectedPackage.trainDetails?.[
-// //             trainIndex
-// //           ];
-
-// //         if (!train) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Invalid train selection for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         // ----------------------------------------------
-// //         // FIND VALID ADDON FROM TRAIN
-// //         // ----------------------------------------------
-
-// //         const validAddon =
-// //           train.addons?.find(
-// //             (addon) =>
-// //               String(
-// //                 addon._id ||
-// //                   addon.id
-// //               ) ===
-// //               String(selectedAddonId)
-// //           );
-
-// //         if (!validAddon) {
-// //           return res.status(400).json({
-// //             success: false,
-// //             message: `Invalid add-on "${selectedAddon.name || ""}" for traveller: ${
-// //               trav.firstName || "Unknown"
-// //             }.`,
-// //           });
-// //         }
-
-// //         const currentAddonPrice =
-// //           Number(validAddon.amount) || 0;
-
-// //         addonPrice += currentAddonPrice;
-
-// //         totalAddons += currentAddonPrice;
-
-// //         // ----------------------------------------------
-// //         // STORE ONLY VALID TRAIN/ADDON DATA
-// //         // ----------------------------------------------
-
-// //         validatedAddons.push({
-// //           trainIndex,
-
-// //           trainNo: train.trainNo,
-
-// //           trainName: train.trainName,
-
-// //           tripType: train.tripType,
-
-// //           addonId:
-// //             validAddon._id ||
-// //             validAddon.id,
-
-// //           name: validAddon.name,
-
-// //           amount: currentAddonPrice,
-// //         });
-// //       }
-
-// //       // =================================================
-// //       // EXISTING PRICE CALCULATION
-// //       // =================================================
-
-// //       let travellerAdvance = 0;
-// //       let travellerBalance = 0;
-
-// //       // -------------------------------------------------
-// //       // ADULT
-// //       // -------------------------------------------------
-
-// //       if (age >= 11) {
-// //         travellerAdvance =
-// //           Number(
-// //             selectedPackage.advanceAmount
-// //               ?.adult
-// //           ) || 0;
-
-// //         switch (
-// //           trav.sharingType?.toLowerCase()
-// //         ) {
-// //           case "double":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceDouble
-// //               ) || 0;
-// //             break;
-
-// //           case "triple":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceTriple
-// //               ) || 0;
-// //             break;
-
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for adult traveller: ${
-// //                 trav.firstName || "Unknown"
-// //               }.`,
-// //             });
-// //         }
-// //       }
-
-// //       // -------------------------------------------------
-// //       // CHILD
-// //       // -------------------------------------------------
-
-// //       else if (age >= 6 && age <= 10) {
-// //         travellerAdvance =
-// //           Number(
-// //             selectedPackage.advanceAmount
-// //               ?.child
-// //           ) || 0;
-
-// //         switch (
-// //           trav.sharingType?.toLowerCase()
-// //         ) {
-// //           case "withberth":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceChildWithBerth
-// //               ) || 0;
-// //             break;
-
-// //           case "withoutberth":
-// //             travellerBalance =
-// //               Number(
-// //                 selectedPackage.balanceChildWithoutBerth
-// //               ) || 0;
-// //             break;
-
-// //           default:
-// //             return res.status(400).json({
-// //               success: false,
-// //               message: `Invalid sharing type for child traveller: ${
-// //                 trav.firstName || "Unknown"
-// //               }.`,
-// //             });
-// //         }
-// //       }
-
-// //       // =================================================
-// //       // ADDONS ONLY ADDED TO ADVANCE
-// //       // =================================================
-
-// //       travellerAdvance += addonPrice;
-
-// //       // ------------------------------------------------
-// //       // NAN CHECK
-// //       // ------------------------------------------------
-
-// //       if (
-// //         isNaN(travellerAdvance) ||
-// //         isNaN(travellerBalance)
-// //       ) {
-// //         return res.status(400).json({
-// //           success: false,
-// //           message: `Booking failed: Could not calculate prices for traveller ${
-// //             trav.firstName || "Unknown"
-// //           }. Please check tour prices.`,
-// //         });
-// //       }
-
-// //       // ------------------------------------------------
-// //       // TOTALS
-// //       // ------------------------------------------------
-
-// //       totalAdvance += travellerAdvance;
-
-// //       totalBalance += travellerBalance;
-
-// //       // =================================================
-// //       // SAVE TRAVELLER
-// //       // =================================================
-
-// //       updatedTravellers.push({
-// //         ...trav,
-
-// //         boardingPoint:
-// //           selectedBoarding,
-
-// //         deboardingPoint:
-// //           selectedDeboarding,
-
-// //         // NEW
-// //         selectedAddons:
-// //           validatedAddons,
-
-// //         remarks:
-// //           trav.remarks || null,
-
-// //         packageType:
-// //           trav.packageType,
-
-// //         variantPackageIndex:
-// //           trav.packageType === "variant"
-// //             ? trav.variantPackageIndex
-// //             : null,
-// //       });
-// //     }
-
-// //     // ==================================================
-// //     // TNR GENERATION
-// //     // ==================================================
-
-// //     let tnr;
-
-// //     let attempts = 0;
-
-// //     const maxAttempts = 10;
-
-// //     const letters =
-// //       "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-// //     const digits =
-// //       "0123456789";
-
-// //     while (attempts < maxAttempts) {
-// //       tnr =
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         digits.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               digits.length
-// //           )
-// //         ) +
-// //         digits.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               digits.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         ) +
-// //         letters.charAt(
-// //           Math.floor(
-// //             Math.random() *
-// //               letters.length
-// //           )
-// //         );
-
-// //       const conflict =
-// //         await tourBookingModel.exists({
-// //           tnr,
-// //         });
-
-// //       if (!conflict) {
-// //         break;
-// //       }
-
-// //       attempts++;
-// //     }
-
-// //     if (attempts >= maxAttempts) {
-// //       return res.status(503).json({
-// //         success: false,
-// //         message:
-// //           "Unable to generate unique booking reference right now. Please try again in a moment.",
-// //       });
-// //     }
-
-// //     // ==================================================
-// //     // BOOKING DATA
-// //     // ==================================================
-
-// //     const bookingData = {
-// //       userId,
-
-// //       tourId,
-
-// //       tnr,
-
-// //       userData: {
-// //         id: userId,
-// //       },
-
-// //       tourData: {
-// //         id: tour._id,
-
-// //         title: tour.title,
-
-// //         titleImage: tour.titleImage,
-
-// //         duration: tour.duration,
-
-// //         price: tour.price,
-// //       },
-
-// //       travellers:
-// //         updatedTravellers,
-
-// //       billingAddress:
-// //         billingAddress || {},
-
-// //       contact: {
-// //         email: contact?.email,
-
-// //         mobile: contact?.mobile,
-// //       },
-
-// //       bookingType:
-// //         bookingType || "online",
-
-// //       payment: {
-// //         advance: {
-// //           amount: totalAdvance,
-// //         },
-
-// //         balance: {
-// //           amount: totalBalance,
-// //         },
-// //       },
-
-// //       status: "pending",
-
-// //       bookingDate: new Date(),
-
-// //       emergencyContact: null,
-
-// //       termsAgreed: false,
-
-// //       termsAgreedAt: null,
-// //     };
-
-// //     // ==================================================
-// //     // SAVE
-// //     // ==================================================
-
-// //     const newBooking =
-// //       new tourBookingModel(
-// //         bookingData
-// //       );
-
-// //     await newBooking.save();
-
-// //     // ==================================================
-// //     // RESPONSE
-// //     // ==================================================
-
-// //     return res.status(201).json({
-// //       success: true,
-
-// //       message:
-// //         "Booking added to trolley successfully.",
-
-// //       booking: newBooking,
-
-// //       // Optional response data
-// //       addonsTotal: totalAddons,
-
-// //       advanceAmount: totalAdvance,
-
-// //       balanceAmount: totalBalance,
-// //     });
-// //   } catch (error) {
-// //     console.error(
-// //       "ADD TO TROLLY ERROR:",
-// //       error
-// //     );
-
-// //     return res.status(500).json({
-// //       success: false,
-// //       message:
-// //         "Internal server error.",
-// //     });
-// //   }
-// // };
 
 
 // const addToTrolly = async (req, res) => {
@@ -2094,6 +467,9 @@
 //         // array: train-keyed entries carry `trainIndex`, flight-keyed
 //         // entries carry `flightIndex`. Whichever one is present (and
 //         // not null/undefined) tells us which list to validate against.
+//         // NOTE: flat (single, non-trip) addons are NOT in this array —
+//         // they arrive separately as an object on trav.selectedAddon,
+//         // handled further down after this loop.
 //         const isFlightAddon =
 //           selectedAddon.flightIndex !== undefined &&
 //           selectedAddon.flightIndex !== null;
@@ -2113,12 +489,12 @@
 //           tripLabel = "flight";
 
 //           if (!trip) {
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid flight selection for traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
+//             // Invalid/stale flight-addon reference (e.g. this tour has
+//             // no flightDetails configured at all, or the referenced leg
+//             // no longer exists). Previously this hard-rejected the
+//             // WHOLE booking — now we just skip this one addon entry
+//             // (contributes nothing) and let the booking proceed.
+//             continue;
 //           }
 //         } else {
 //           const trainIndex = Number(
@@ -2136,12 +512,12 @@
 //           tripLabel = "train";
 
 //           if (!trip) {
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid train selection for traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
+//             // Invalid/stale train-addon reference (e.g. this tour has
+//             // no trainDetails configured at all, or the referenced leg
+//             // no longer exists). Previously this hard-rejected the
+//             // WHOLE booking — now we just skip this one addon entry
+//             // (contributes nothing) and let the booking proceed.
+//             continue;
 //           }
 //         }
 
@@ -2160,12 +536,10 @@
 //           );
 
 //         if (!validAddon) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid add-on "${selectedAddon.name || ""}" for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
+//           // The addonId doesn't match any addon actually configured on
+//           // this trip (stale/removed addon). Skip this one entry rather
+//           // than blocking the whole booking.
+//           continue;
 //         }
 
 //         const currentAddonPrice =
@@ -2216,6 +590,50 @@
 //             amount: currentAddonPrice,
 //           });
 //         }
+//       }
+
+//       // =================================================
+//       // FLAT ADDON VALIDATION (old-style single addon —
+//       // used for tours that have NO trip-wise train/flight
+//       // addon config, or where the traveller already had a
+//       // flat addon saved before trip-wise addons existed).
+//       // This was previously never validated or priced here
+//       // at all — trav.selectedAddon just passed through raw
+//       // via the `...trav` spread below with no price added
+//       // to the traveller's total, and no server-side check
+//       // against the package's real addon list/price.
+//       // =================================================
+
+//       let validatedFlatAddon = null;
+
+//       if (
+//         trav.selectedAddon &&
+//         typeof trav.selectedAddon === "object" &&
+//         trav.selectedAddon.name &&
+//         String(trav.selectedAddon.name).trim() !== ""
+//       ) {
+//         const matchedFlatAddon = (
+//           selectedPackage.addons || []
+//         ).find(
+//           (a) => a.name === trav.selectedAddon.name,
+//         );
+
+//         if (matchedFlatAddon) {
+//           const flatAddonAmount =
+//             Number(matchedFlatAddon.amount) || 0;
+
+//           validatedFlatAddon = {
+//             name: matchedFlatAddon.name,
+//             price: flatAddonAmount,
+//           };
+
+//           addonPrice += flatAddonAmount;
+//           totalAddons += flatAddonAmount;
+//         }
+//         // If the name doesn't match any addon currently configured on
+//         // the package (stale/removed addon), skip it — same
+//         // non-fatal-skip principle as the trip-wise addons above,
+//         // rather than rejecting the whole booking.
 //       }
 
 //       // =================================================
@@ -2347,6 +765,12 @@
 //         // NEW
 //         selectedAddons:
 //           validatedAddons,
+
+//         // Server-validated flat addon (name + price re-derived from
+//         // selectedPackage.addons, not trusted from the client) — null
+//         // if the traveller didn't pick one, or it didn't match a real
+//         // addon on this package.
+//         selectedAddon: validatedFlatAddon,
 
 //         remarks:
 //           trav.remarks || null,
@@ -3249,6 +1673,13 @@ import tourBookingModel from "../models/tourBookingmodel.js";
 import TourVehicle from "../models/tourVehicleModel.js";
 import PaymentMethod from "../models/paymentModel.js";
 import enquiryModel from "../models/enquiryModel.js";
+import { validateSignupEmail, validateSignupPassword } from "../utils/signupValidator.js";
+
+// Case-insensitive exact match for an email (safe for regex characters)
+const emailMatch = (email) => ({
+  $regex: `^${String(email).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+  $options: "i",
+});
 
 
 // API for Google Sign-In / Sign-Up
@@ -3279,6 +1710,13 @@ const googleSignIn = async (req, res) => {
     let user = await userModel.findOne({ email });
 
     if (!user) {
+      // New user → same sign-up email rules as the normal sign-up form.
+      // Existing users (any domain) skip this and log in as before.
+      const emailCheck = validateSignupEmail(email);
+      if (!emailCheck.ok) {
+        return res.json({ success: false, message: emailCheck.message });
+      }
+
       // New user → auto register
       const randomPassword = Math.random().toString(36);
       const hashedPassword = await bcrypt.hash(randomPassword, 10); // ✅
@@ -3317,26 +1755,40 @@ const googleSignIn = async (req, res) => {
 };
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    const existingUser = await userModel.findOne({ email });
+    const { name, password } = req.body;
+    const rawEmail = String(req.body.email || "").trim();
+
+    if (!name || !password || !rawEmail)
+      return res.json({ success: false, message: "Missing details" });
+
+    const existingUser = await userModel.findOne({ email: emailMatch(rawEmail) });
     if (existingUser) {
-      return res.json({ success: false, message: "Email already registered" });
+      return res.json({
+        success: false,
+        message: "This email is already registered. Please log in instead.",
+      });
     }
 
-    if (!name || !password || !email)
-      return res.json({ success: false, message: "Missing details" });
+    // Sign-up email rules — NEW accounts only (Gmail / Yahoo / Outlook /
+    // Hotmail). Login is not checked, so existing users are not affected.
+    const emailCheck = validateSignupEmail(rawEmail);
+    if (!emailCheck.ok) {
+      return res.json({ success: false, message: emailCheck.message });
+    }
+    const email = emailCheck.email; // trimmed + lowercase
     if (!validator.isEmail(email)) {
       return res.json({
         success: false,
         message: "Enter a valid email please",
       });
     }
-    //Validating strong password
-    if (password.length < 8) {
-      return res.json({
-        success: false,
-        message: "Enter a strong password",
-      });
+    // Sign-up password rule — NEW accounts only (8+ characters, at least
+    // one letter, one number and one special character). Login does not
+    // check this, so existing
+    // users keep logging in with their current password.
+    const passwordCheck = validateSignupPassword(password);
+    if (!passwordCheck.ok) {
+      return res.json({ success: false, message: passwordCheck.message });
     }
     //Hashing user password
     const salt = await bcrypt.genSalt(10);
@@ -3362,9 +1814,21 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await userModel.findOne({ email });
+    let user = await userModel.findOne({ email });
+    // New accounts are saved in lowercase — if "Ravi@Gmail.com" is typed,
+    // fall back to the lowercase form. Exact match above stays first, so
+    // existing users log in exactly as before.
+    if (!user && email) {
+      user = await userModel.findOne({ email: String(email).trim().toLowerCase() });
+    }
     if (!user) {
-      return res.json({ success: false, message: "User does not exists" });
+      // `code` lets the login page switch to "Create account" for this email.
+      // Message text is unchanged for anything else that reads it.
+      return res.json({
+        success: false,
+        code: "USER_NOT_FOUND",
+        message: "User does not exists",
+      });
     }
     const isMatch = await bcrypt.compare(password, user.password);
     if (isMatch) {
@@ -3433,1635 +1897,7 @@ const updateProfile = async (req, res) => {
     res.json({ success: false, message: error.message });
   }
 };
-// const addToTrolly = async (req, res) => {
-//   try {
-//     const {
-//       tourId,
-//       travellers = [],
-//       billingAddress,
-//       bookingType,
-//       contact,
-//     } = req.body;
-//     const userId = req.user._id;
-//     const mobile = (contact?.mobile || "").trim();
-//     if (!mobile) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Mobile number is required.",
-//       });
-//     }
 
-//     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-//       return res.status(400).json({
-//         success: false,
-//         message:
-//           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-//       });
-//     }
-//     // Validate required fields
-//     if (!tourId) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Tour ID is required.",
-//       });
-//     }
-
-//     // Fetch the tour
-//     const tour = await tourModel.findById(tourId);
-//     if (!tour) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Tour not found.",
-//       });
-//     }
-
-//     let totalAdvance = 0;
-//     let totalBalance = 0;
-//     const updatedTravellers = [];
-
-//     for (const trav of travellers) {
-//       const age = Number(trav.age);
-
-//       // --- Age-based validation check ---
-//       if (isNaN(age) || age < 1 || (age >= 1 && age <= 5)) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Invalid age for traveller ${trav.firstName || "Unknown"
-//             }. Age must be a number greater than 5.`,
-//         });
-//       }
-
-//       // --- Package Type Validation ---
-//       if (
-//         !trav.packageType ||
-//         !["main", "variant"].includes(trav.packageType)
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid package type for traveller: ${trav.firstName || "Unknown"
-//             }. Must be 'main' or 'variant'.`,
-//         });
-//       }
-
-//       if (
-//         trav.packageType === "variant" &&
-//         (trav.variantPackageIndex === null || isNaN(trav.variantPackageIndex))
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Variant package index is required for traveller: ${trav.firstName || "Unknown"
-//             }.`,
-//         });
-//       }
-
-//       // Select package data based on traveller's packageType
-//       let selectedPackage = tour;
-//       if (trav.packageType === "variant") {
-//         if (!tour.variantPackage[trav.variantPackageIndex]) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Variant package at index ${trav.variantPackageIndex
-//               } does not exist for traveller: ${trav.firstName || "Unknown"}.`,
-//           });
-//         }
-//         selectedPackage = tour.variantPackage[trav.variantPackageIndex];
-//       }
-
-//       // --- Boarding Point Validation ---
-//       if (!trav.boardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Boarding point is required for traveller: ${trav.firstName || "Unknown"
-//             }`,
-//         });
-//       }
-
-//       const validBoarding = selectedPackage.boardingPoints?.find(
-//         (bp) => bp.stationCode === trav.boardingPoint.stationCode,
-//       );
-
-//       if (!validBoarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid boarding point for traveller: ${trav.firstName || "Unknown"
-//             }`,
-//         });
-//       }
-
-//       const selectedBoarding = {
-//         stationCode: validBoarding.stationCode,
-//         stationName: validBoarding.stationName,
-//       };
-
-//       // --- Deboarding Point Validation ---
-//       if (!trav.deboardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Deboarding point is required for traveller: ${trav.firstName || "Unknown"
-//             }`,
-//         });
-//       }
-
-//       const validDeboarding = selectedPackage.deboardingPoints?.find(
-//         (dp) => dp.stationCode === trav.deboardingPoint.stationCode,
-//       );
-
-//       if (!validDeboarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid deboarding point for traveller: ${trav.firstName || "Unknown"
-//             }`,
-//         });
-//       }
-
-//       const selectedDeboarding = {
-//         stationCode: validDeboarding.stationCode,
-//         stationName: validDeboarding.stationName,
-//       };
-
-//       // --- Add-on Validation ---
-//       let addonPrice = 0;
-//       let selectedAddonData = null;
-//       if (trav.selectedAddon?.name) {
-//         const validAddon = selectedPackage.addons?.find(
-//           (a) => a.name === trav.selectedAddon.name,
-//         );
-//         if (!validAddon) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid add-on for traveller: ${trav.firstName || "Unknown"
-//               }`,
-//           });
-//         }
-//         addonPrice = Number(validAddon.amount) || 0;
-//         selectedAddonData = {
-//           name: validAddon.name,
-//           price: validAddon.amount,
-//         };
-//       }
-
-//       let travellerAdvance = 0;
-//       let travellerBalance = 0;
-
-//       // --- Age-based pricing logic ---
-//       if (age >= 11) {
-//         // Adult pricing (age 11 and above)
-//         travellerAdvance = Number(selectedPackage.advanceAmount?.adult) || 0;
-//         switch (trav.sharingType?.toLowerCase()) {
-//           case "double":
-//             travellerBalance = Number(selectedPackage.balanceDouble) || 0;
-//             break;
-//           case "triple":
-//             travellerBalance = Number(selectedPackage.balanceTriple) || 0;
-//             break;
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for adult traveller: ${trav.firstName || "Unknown"
-//                 }`,
-//             });
-//         }
-//       } else if (age >= 6 && age <= 10) {
-//         // Child pricing (age 6 to 10)
-//         travellerAdvance = Number(selectedPackage.advanceAmount?.child) || 0;
-//         switch (trav.sharingType?.toLowerCase()) {
-//           case "withberth":
-//             travellerBalance =
-//               Number(selectedPackage.balanceChildWithBerth) || 0;
-//             break;
-//           case "withoutberth":
-//             travellerBalance =
-//               Number(selectedPackage.balanceChildWithoutBerth) || 0;
-//             break;
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for child traveller: ${trav.firstName || "Unknown"
-//                 }`,
-//             });
-//         }
-//       }
-
-//       travellerAdvance += addonPrice;
-//       if (isNaN(travellerAdvance) || isNaN(travellerBalance)) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Could not calculate prices for traveller ${trav.firstName || "Unknown"
-//             }. Please check tour prices.`,
-//         });
-//       }
-
-//       totalAdvance += travellerAdvance;
-//       totalBalance += travellerBalance;
-
-//       updatedTravellers.push({
-//         ...trav,
-//         boardingPoint: selectedBoarding,
-//         deboardingPoint: selectedDeboarding,
-//         selectedAddon: selectedAddonData,
-//         remarks: trav.remarks || null,
-//         packageType: trav.packageType,
-//         variantPackageIndex:
-//           trav.packageType === "variant" ? trav.variantPackageIndex : null,
-//       });
-//     }
-
-//     // ────────────────────────────────────────────────
-//     //          TNR GENERATION – AA11AA format
-//     // ────────────────────────────────────────────────
-//     let tnr;
-//     let attempts = 0;
-//     const maxAttempts = 10;
-//     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-//     const digits = "0123456789";
-
-//     while (attempts < maxAttempts) {
-//       tnr =
-//         letters.charAt(Math.floor(Math.random() * letters.length)) +
-//         letters.charAt(Math.floor(Math.random() * letters.length)) +
-//         digits.charAt(Math.floor(Math.random() * digits.length)) +
-//         digits.charAt(Math.floor(Math.random() * digits.length)) +
-//         letters.charAt(Math.floor(Math.random() * letters.length)) +
-//         letters.charAt(Math.floor(Math.random() * letters.length));
-
-//       const conflict = await tourBookingModel.exists({ tnr });
-//       if (!conflict) {
-//         break;
-//       }
-//       attempts++;
-//     }
-
-//     if (attempts >= maxAttempts) {
-//       return res.status(503).json({
-//         success: false,
-//         message:
-//           "Unable to generate unique booking reference right now. Please try again in a moment.",
-//       });
-//     }
-
-//     // Prepare booking data for tourBookingModel
-//     const bookingData = {
-//       userId,
-//       tourId,
-//       tnr, // ← added here
-//       userData: {
-//         id: userId,
-//       },
-//       tourData: {
-//         id: tour._id,
-//         title: tour.title,
-//         titleImage: tour.titleImage,
-//         // Store main package duration and price as default
-//         duration: tour.duration,
-//         price: tour.price,
-//       },
-//       travellers: updatedTravellers,
-//       billingAddress: billingAddress || {},
-//       contact: {
-//         email: contact?.email,
-//         mobile: contact?.mobile,
-//       },
-//       bookingType: bookingType || "online",
-//       payment: {
-//         advance: {
-//           amount: totalAdvance,
-//         },
-//         balance: {
-//           amount: totalBalance,
-//         },
-//       },
-//       status: "pending",
-//       bookingDate: new Date(),
-//       emergencyContact: null,
-//       termsAgreed: false,
-//       termsAgreedAt: null,
-//     };
-
-//     const newBooking = new tourBookingModel(bookingData);
-//     await newBooking.save();
-
-//     return res.status(201).json({
-//       success: true,
-//       message: "Booking added to trolley successfully.",
-//       booking: newBooking,
-//     });
-//   } catch (error) {
-//     return res.status(500).json({
-//       success: false,
-//       message: "Internal server error.",
-//     });
-//   }
-// };
-
-// const addToTrolly = async (req, res) => {
-//   try {
-//     const {
-//       tourId,
-//       travellers = [],
-//       billingAddress,
-//       bookingType,
-//       contact,
-//     } = req.body;
-
-//     const userId = req.user._id;
-
-//     // --------------------------------------------------
-//     // MOBILE VALIDATION
-//     // --------------------------------------------------
-
-//     const mobile = (contact?.mobile || "").trim();
-
-//     if (!mobile) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Mobile number is required.",
-//       });
-//     }
-
-//     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-//       return res.status(400).json({
-//         success: false,
-//         message:
-//           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // TOUR ID VALIDATION
-//     // --------------------------------------------------
-
-//     if (!tourId) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Tour ID is required.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // FETCH TOUR
-//     // --------------------------------------------------
-
-//     const tour = await tourModel.findById(tourId);
-
-//     if (!tour) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Tour not found.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // TOTALS
-//     // --------------------------------------------------
-
-//     let totalAdvance = 0;
-//     let totalBalance = 0;
-
-//     // This is only for calculation/debugging.
-//     // Booking payment calculation remains same.
-//     let totalAddons = 0;
-
-//     const updatedTravellers = [];
-
-//     // ==================================================
-//     // TRAVELLERS
-//     // ==================================================
-
-//     for (const trav of travellers) {
-//       const age = Number(trav.age);
-
-//       // ------------------------------------------------
-//       // AGE VALIDATION
-//       // ------------------------------------------------
-
-//       if (
-//         isNaN(age) ||
-//         age < 1 ||
-//         (age >= 1 && age <= 5)
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Invalid age for traveller ${
-//             trav.firstName || "Unknown"
-//           }. Age must be a number greater than 5.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // PACKAGE TYPE
-//       // ------------------------------------------------
-
-//       if (
-//         !trav.packageType ||
-//         !["main", "variant"].includes(
-//           trav.packageType
-//         )
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid package type for traveller: ${
-//             trav.firstName || "Unknown"
-//           }. Must be 'main' or 'variant'.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // VARIANT PACKAGE
-//       // ------------------------------------------------
-
-//       if (
-//         trav.packageType === "variant" &&
-//         (trav.variantPackageIndex === null ||
-//           isNaN(trav.variantPackageIndex))
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Variant package index is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // SELECT PACKAGE
-//       // ------------------------------------------------
-
-//       let selectedPackage = tour;
-
-//       if (trav.packageType === "variant") {
-//         if (
-//           !tour.variantPackage?.[
-//             trav.variantPackageIndex
-//           ]
-//         ) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Variant package at index ${
-//               trav.variantPackageIndex
-//             } does not exist for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         selectedPackage =
-//           tour.variantPackage[
-//             trav.variantPackageIndex
-//           ];
-//       }
-
-//       // =================================================
-//       // BOARDING POINT
-//       // =================================================
-
-//       if (!trav.boardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Boarding point is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const validBoarding =
-//         selectedPackage.boardingPoints?.find(
-//           (bp) =>
-//             bp.stationCode ===
-//             trav.boardingPoint.stationCode
-//         );
-
-//       if (!validBoarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid boarding point for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const selectedBoarding = {
-//         stationCode: validBoarding.stationCode,
-//         stationName: validBoarding.stationName,
-//       };
-
-//       // =================================================
-//       // DEBOARDING POINT
-//       // =================================================
-
-//       if (!trav.deboardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Deboarding point is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const validDeboarding =
-//         selectedPackage.deboardingPoints?.find(
-//           (dp) =>
-//             dp.stationCode ===
-//             trav.deboardingPoint.stationCode
-//         );
-
-//       if (!validDeboarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid deboarding point for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const selectedDeboarding = {
-//         stationCode:
-//           validDeboarding.stationCode,
-//         stationName:
-//           validDeboarding.stationName,
-//       };
-
-//       // =================================================
-//       // NEW TRAIN ADDONS VALIDATION
-//       // =================================================
-
-//       let addonPrice = 0;
-
-//       const selectedAddons = Array.isArray(
-//         trav.selectedAddons
-//       )
-//         ? trav.selectedAddons
-//         : [];
-
-//       const validatedAddons = [];
-
-//       for (const selectedAddon of selectedAddons) {
-//         const trainIndex = Number(
-//           selectedAddon.trainIndex
-//         );
-
-//         // ----------------------------------------------
-//         // TRAIN EXISTS?
-//         // ----------------------------------------------
-
-//         const train =
-//           selectedPackage.trainDetails?.[
-//             trainIndex
-//           ];
-
-//         if (!train) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid train selection for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         // ----------------------------------------------
-//         // ADDON ID
-//         // ----------------------------------------------
-
-//         const selectedAddonId =
-//           selectedAddon.addonId;
-
-//         // ----------------------------------------------
-//         // FIND VALID ADDON FROM TRAIN
-//         // ----------------------------------------------
-
-//         const validAddon =
-//           train.addons?.find(
-//             (addon) =>
-//               String(
-//                 addon._id ||
-//                   addon.id
-//               ) ===
-//               String(selectedAddonId)
-//           );
-
-//         if (!validAddon) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid add-on "${selectedAddon.name || ""}" for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         const currentAddonPrice =
-//           Number(validAddon.amount) || 0;
-
-//         addonPrice += currentAddonPrice;
-
-//         totalAddons += currentAddonPrice;
-
-//         // ----------------------------------------------
-//         // STORE ONLY VALID TRAIN/ADDON DATA
-//         // ----------------------------------------------
-
-//         validatedAddons.push({
-//           trainIndex,
-
-//           trainNo: train.trainNo,
-
-//           trainName: train.trainName,
-
-//           tripType: train.tripType,
-
-//           addonId:
-//             validAddon._id ||
-//             validAddon.id,
-
-//           name: validAddon.name,
-
-//           amount: currentAddonPrice,
-//         });
-//       }
-
-//       // =================================================
-//       // EXISTING PRICE CALCULATION
-//       // =================================================
-
-//       let travellerAdvance = 0;
-//       let travellerBalance = 0;
-
-//       // -------------------------------------------------
-//       // ADULT
-//       // -------------------------------------------------
-
-//       if (age >= 11) {
-//         travellerAdvance =
-//           Number(
-//             selectedPackage.advanceAmount
-//               ?.adult
-//           ) || 0;
-
-//         switch (
-//           trav.sharingType?.toLowerCase()
-//         ) {
-//           case "double":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceDouble
-//               ) || 0;
-//             break;
-
-//           case "triple":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceTriple
-//               ) || 0;
-//             break;
-
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for adult traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
-//         }
-//       }
-
-//       // -------------------------------------------------
-//       // CHILD
-//       // -------------------------------------------------
-
-//       else if (age >= 6 && age <= 10) {
-//         travellerAdvance =
-//           Number(
-//             selectedPackage.advanceAmount
-//               ?.child
-//           ) || 0;
-
-//         switch (
-//           trav.sharingType?.toLowerCase()
-//         ) {
-//           case "withberth":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceChildWithBerth
-//               ) || 0;
-//             break;
-
-//           case "withoutberth":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceChildWithoutBerth
-//               ) || 0;
-//             break;
-
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for child traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
-//         }
-//       }
-
-//       // =================================================
-//       // ADDONS ONLY ADDED TO ADVANCE
-//       // =================================================
-
-//       travellerAdvance += addonPrice;
-
-//       // ------------------------------------------------
-//       // NAN CHECK
-//       // ------------------------------------------------
-
-//       if (
-//         isNaN(travellerAdvance) ||
-//         isNaN(travellerBalance)
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Could not calculate prices for traveller ${
-//             trav.firstName || "Unknown"
-//           }. Please check tour prices.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // TOTALS
-//       // ------------------------------------------------
-
-//       totalAdvance += travellerAdvance;
-
-//       totalBalance += travellerBalance;
-
-//       // =================================================
-//       // SAVE TRAVELLER
-//       // =================================================
-
-//       updatedTravellers.push({
-//         ...trav,
-
-//         boardingPoint:
-//           selectedBoarding,
-
-//         deboardingPoint:
-//           selectedDeboarding,
-
-//         // NEW
-//         selectedAddons:
-//           validatedAddons,
-
-//         remarks:
-//           trav.remarks || null,
-
-//         packageType:
-//           trav.packageType,
-
-//         variantPackageIndex:
-//           trav.packageType === "variant"
-//             ? trav.variantPackageIndex
-//             : null,
-//       });
-//     }
-
-//     // ==================================================
-//     // TNR GENERATION
-//     // ==================================================
-
-//     let tnr;
-
-//     let attempts = 0;
-
-//     const maxAttempts = 10;
-
-//     const letters =
-//       "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-//     const digits =
-//       "0123456789";
-
-//     while (attempts < maxAttempts) {
-//       tnr =
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         digits.charAt(
-//           Math.floor(
-//             Math.random() *
-//               digits.length
-//           )
-//         ) +
-//         digits.charAt(
-//           Math.floor(
-//             Math.random() *
-//               digits.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         );
-
-//       const conflict =
-//         await tourBookingModel.exists({
-//           tnr,
-//         });
-
-//       if (!conflict) {
-//         break;
-//       }
-
-//       attempts++;
-//     }
-
-//     if (attempts >= maxAttempts) {
-//       return res.status(503).json({
-//         success: false,
-//         message:
-//           "Unable to generate unique booking reference right now. Please try again in a moment.",
-//       });
-//     }
-
-//     // ==================================================
-//     // BOOKING DATA
-//     // ==================================================
-
-//     const bookingData = {
-//       userId,
-
-//       tourId,
-
-//       tnr,
-
-//       userData: {
-//         id: userId,
-//       },
-
-//       tourData: {
-//         id: tour._id,
-
-//         title: tour.title,
-
-//         titleImage: tour.titleImage,
-
-//         duration: tour.duration,
-
-//         price: tour.price,
-//       },
-
-//       travellers:
-//         updatedTravellers,
-
-//       billingAddress:
-//         billingAddress || {},
-
-//       contact: {
-//         email: contact?.email,
-
-//         mobile: contact?.mobile,
-//       },
-
-//       bookingType:
-//         bookingType || "online",
-
-//       payment: {
-//         advance: {
-//           amount: totalAdvance,
-//         },
-
-//         balance: {
-//           amount: totalBalance,
-//         },
-//       },
-
-//       status: "pending",
-
-//       bookingDate: new Date(),
-
-//       emergencyContact: null,
-
-//       termsAgreed: false,
-
-//       termsAgreedAt: null,
-//     };
-
-//     // ==================================================
-//     // SAVE
-//     // ==================================================
-
-//     const newBooking =
-//       new tourBookingModel(
-//         bookingData
-//       );
-
-//     await newBooking.save();
-
-//     // ==================================================
-//     // RESPONSE
-//     // ==================================================
-
-//     return res.status(201).json({
-//       success: true,
-
-//       message:
-//         "Booking added to trolley successfully.",
-
-//       booking: newBooking,
-
-//       // Optional response data
-//       addonsTotal: totalAddons,
-
-//       advanceAmount: totalAdvance,
-
-//       balanceAmount: totalBalance,
-//     });
-//   } catch (error) {
-//     console.error(
-//       "ADD TO TROLLY ERROR:",
-//       error
-//     );
-
-//     return res.status(500).json({
-//       success: false,
-//       message:
-//         "Internal server error.",
-//     });
-//   }
-// };
-
-
-// const addToTrolly = async (req, res) => {
-//   try {
-//     const {
-//       tourId,
-//       travellers = [],
-//       billingAddress,
-//       bookingType,
-//       contact,
-//     } = req.body;
-
-//     const userId = req.user._id;
-
-//     // --------------------------------------------------
-//     // MOBILE VALIDATION
-//     // --------------------------------------------------
-
-//     const mobile = (contact?.mobile || "").trim();
-
-//     if (!mobile) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Mobile number is required.",
-//       });
-//     }
-
-//     if (!/^[\d+\-\s()]{7,25}$/.test(mobile)) {
-//       return res.status(400).json({
-//         success: false,
-//         message:
-//           "Invalid mobile number format. Use digits, +, -, spaces or parentheses.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // TOUR ID VALIDATION
-//     // --------------------------------------------------
-
-//     if (!tourId) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Tour ID is required.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // FETCH TOUR
-//     // --------------------------------------------------
-
-//     const tour = await tourModel.findById(tourId);
-
-//     if (!tour) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Tour not found.",
-//       });
-//     }
-
-//     // --------------------------------------------------
-//     // TOTALS
-//     // --------------------------------------------------
-
-//     let totalAdvance = 0;
-//     let totalBalance = 0;
-
-//     // This is only for calculation/debugging.
-//     // Booking payment calculation remains same.
-//     let totalAddons = 0;
-
-//     const updatedTravellers = [];
-
-//     // ==================================================
-//     // TRAVELLERS
-//     // ==================================================
-
-//     for (const trav of travellers) {
-//       const age = Number(trav.age);
-
-//       // ------------------------------------------------
-//       // AGE VALIDATION
-//       // ------------------------------------------------
-
-//       if (
-//         isNaN(age) ||
-//         age < 1 ||
-//         (age >= 1 && age <= 5)
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Invalid age for traveller ${
-//             trav.firstName || "Unknown"
-//           }. Age must be a number greater than 5.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // PACKAGE TYPE
-//       // ------------------------------------------------
-
-//       if (
-//         !trav.packageType ||
-//         !["main", "variant"].includes(
-//           trav.packageType
-//         )
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid package type for traveller: ${
-//             trav.firstName || "Unknown"
-//           }. Must be 'main' or 'variant'.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // VARIANT PACKAGE
-//       // ------------------------------------------------
-
-//       if (
-//         trav.packageType === "variant" &&
-//         (trav.variantPackageIndex === null ||
-//           isNaN(trav.variantPackageIndex))
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Variant package index is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // SELECT PACKAGE
-//       // ------------------------------------------------
-
-//       let selectedPackage = tour;
-
-//       if (trav.packageType === "variant") {
-//         if (
-//           !tour.variantPackage?.[
-//             trav.variantPackageIndex
-//           ]
-//         ) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Variant package at index ${
-//               trav.variantPackageIndex
-//             } does not exist for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         selectedPackage =
-//           tour.variantPackage[
-//             trav.variantPackageIndex
-//           ];
-//       }
-
-//       // =================================================
-//       // BOARDING POINT
-//       // =================================================
-
-//       if (!trav.boardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Boarding point is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const validBoarding =
-//         selectedPackage.boardingPoints?.find(
-//           (bp) =>
-//             bp.stationCode ===
-//             trav.boardingPoint.stationCode
-//         );
-
-//       if (!validBoarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid boarding point for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const selectedBoarding = {
-//         stationCode: validBoarding.stationCode,
-//         stationName: validBoarding.stationName,
-//       };
-
-//       // =================================================
-//       // DEBOARDING POINT
-//       // =================================================
-
-//       if (!trav.deboardingPoint) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Deboarding point is required for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const validDeboarding =
-//         selectedPackage.deboardingPoints?.find(
-//           (dp) =>
-//             dp.stationCode ===
-//             trav.deboardingPoint.stationCode
-//         );
-
-//       if (!validDeboarding) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Invalid deboarding point for traveller: ${
-//             trav.firstName || "Unknown"
-//           }`,
-//         });
-//       }
-
-//       const selectedDeboarding = {
-//         stationCode:
-//           validDeboarding.stationCode,
-//         stationName:
-//           validDeboarding.stationName,
-//       };
-
-//       // =================================================
-//       // NEW TRAIN ADDONS VALIDATION
-//       // =================================================
-
-//       let addonPrice = 0;
-
-//       const selectedAddons = Array.isArray(
-//         trav.selectedAddons
-//       )
-//         ? trav.selectedAddons
-//         : [];
-
-//       const validatedAddons = [];
-
-//       for (const selectedAddon of selectedAddons) {
-//         const selectedAddonId =
-//           selectedAddon.addonId;
-
-//         // ----------------------------------------------
-//         // ADDON IS OPTIONAL PER TRAIN/TRIP LEG
-//         // ----------------------------------------------
-//         // Customer may leave a leg as "No Add-on" — that entry arrives
-//         // with no addonId (null/undefined/empty string). This is NOT
-//         // an error, just skip it and move to the next leg. Only entries
-//         // where the customer actually picked an addon get validated.
-//         if (
-//           selectedAddonId === null ||
-//           selectedAddonId === undefined ||
-//           selectedAddonId === ""
-//         ) {
-//           continue;
-//         }
-
-//         const trainIndex = Number(
-//           selectedAddon.trainIndex
-//         );
-
-//         // ----------------------------------------------
-//         // TRAIN EXISTS?
-//         // ----------------------------------------------
-
-//         const train =
-//           selectedPackage.trainDetails?.[
-//             trainIndex
-//           ];
-
-//         if (!train) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid train selection for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         // ----------------------------------------------
-//         // FIND VALID ADDON FROM TRAIN
-//         // ----------------------------------------------
-
-//         const validAddon =
-//           train.addons?.find(
-//             (addon) =>
-//               String(
-//                 addon._id ||
-//                   addon.id
-//               ) ===
-//               String(selectedAddonId)
-//           );
-
-//         if (!validAddon) {
-//           return res.status(400).json({
-//             success: false,
-//             message: `Invalid add-on "${selectedAddon.name || ""}" for traveller: ${
-//               trav.firstName || "Unknown"
-//             }.`,
-//           });
-//         }
-
-//         const currentAddonPrice =
-//           Number(validAddon.amount) || 0;
-
-//         addonPrice += currentAddonPrice;
-
-//         totalAddons += currentAddonPrice;
-
-//         // ----------------------------------------------
-//         // STORE ONLY VALID TRAIN/ADDON DATA
-//         // ----------------------------------------------
-
-//         validatedAddons.push({
-//           trainIndex,
-
-//           trainNo: train.trainNo,
-
-//           trainName: train.trainName,
-
-//           tripType: train.tripType,
-
-//           addonId:
-//             validAddon._id ||
-//             validAddon.id,
-
-//           name: validAddon.name,
-
-//           amount: currentAddonPrice,
-//         });
-//       }
-
-//       // =================================================
-//       // EXISTING PRICE CALCULATION
-//       // =================================================
-
-//       let travellerAdvance = 0;
-//       let travellerBalance = 0;
-
-//       // -------------------------------------------------
-//       // ADULT
-//       // -------------------------------------------------
-
-//       if (age >= 11) {
-//         travellerAdvance =
-//           Number(
-//             selectedPackage.advanceAmount
-//               ?.adult
-//           ) || 0;
-
-//         switch (
-//           trav.sharingType?.toLowerCase()
-//         ) {
-//           case "double":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceDouble
-//               ) || 0;
-//             break;
-
-//           case "triple":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceTriple
-//               ) || 0;
-//             break;
-
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for adult traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
-//         }
-//       }
-
-//       // -------------------------------------------------
-//       // CHILD
-//       // -------------------------------------------------
-
-//       else if (age >= 6 && age <= 10) {
-//         travellerAdvance =
-//           Number(
-//             selectedPackage.advanceAmount
-//               ?.child
-//           ) || 0;
-
-//         switch (
-//           trav.sharingType?.toLowerCase()
-//         ) {
-//           case "withberth":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceChildWithBerth
-//               ) || 0;
-//             break;
-
-//           case "withoutberth":
-//             travellerBalance =
-//               Number(
-//                 selectedPackage.balanceChildWithoutBerth
-//               ) || 0;
-//             break;
-
-//           default:
-//             return res.status(400).json({
-//               success: false,
-//               message: `Invalid sharing type for child traveller: ${
-//                 trav.firstName || "Unknown"
-//               }.`,
-//             });
-//         }
-//       }
-
-//       // =================================================
-//       // ADDONS ONLY ADDED TO ADVANCE
-//       // =================================================
-
-//       travellerAdvance += addonPrice;
-
-//       // ------------------------------------------------
-//       // NAN CHECK
-//       // ------------------------------------------------
-
-//       if (
-//         isNaN(travellerAdvance) ||
-//         isNaN(travellerBalance)
-//       ) {
-//         return res.status(400).json({
-//           success: false,
-//           message: `Booking failed: Could not calculate prices for traveller ${
-//             trav.firstName || "Unknown"
-//           }. Please check tour prices.`,
-//         });
-//       }
-
-//       // ------------------------------------------------
-//       // TOTALS
-//       // ------------------------------------------------
-
-//       totalAdvance += travellerAdvance;
-
-//       totalBalance += travellerBalance;
-
-//       // =================================================
-//       // SAVE TRAVELLER
-//       // =================================================
-
-//       updatedTravellers.push({
-//         ...trav,
-
-//         boardingPoint:
-//           selectedBoarding,
-
-//         deboardingPoint:
-//           selectedDeboarding,
-
-//         // NEW
-//         selectedAddons:
-//           validatedAddons,
-
-//         remarks:
-//           trav.remarks || null,
-
-//         packageType:
-//           trav.packageType,
-
-//         variantPackageIndex:
-//           trav.packageType === "variant"
-//             ? trav.variantPackageIndex
-//             : null,
-//       });
-//     }
-
-//     // ==================================================
-//     // TNR GENERATION
-//     // ==================================================
-
-//     let tnr;
-
-//     let attempts = 0;
-
-//     const maxAttempts = 10;
-
-//     const letters =
-//       "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-//     const digits =
-//       "0123456789";
-
-//     while (attempts < maxAttempts) {
-//       tnr =
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         digits.charAt(
-//           Math.floor(
-//             Math.random() *
-//               digits.length
-//           )
-//         ) +
-//         digits.charAt(
-//           Math.floor(
-//             Math.random() *
-//               digits.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         ) +
-//         letters.charAt(
-//           Math.floor(
-//             Math.random() *
-//               letters.length
-//           )
-//         );
-
-//       const conflict =
-//         await tourBookingModel.exists({
-//           tnr,
-//         });
-
-//       if (!conflict) {
-//         break;
-//       }
-
-//       attempts++;
-//     }
-
-//     if (attempts >= maxAttempts) {
-//       return res.status(503).json({
-//         success: false,
-//         message:
-//           "Unable to generate unique booking reference right now. Please try again in a moment.",
-//       });
-//     }
-
-//     // ==================================================
-//     // BOOKING DATA
-//     // ==================================================
-
-//     const bookingData = {
-//       userId,
-
-//       tourId,
-
-//       tnr,
-
-//       userData: {
-//         id: userId,
-//       },
-
-//       tourData: {
-//         id: tour._id,
-
-//         title: tour.title,
-
-//         titleImage: tour.titleImage,
-
-//         duration: tour.duration,
-
-//         price: tour.price,
-//       },
-
-//       travellers:
-//         updatedTravellers,
-
-//       billingAddress:
-//         billingAddress || {},
-
-//       contact: {
-//         email: contact?.email,
-
-//         mobile: contact?.mobile,
-//       },
-
-//       bookingType:
-//         bookingType || "online",
-
-//       payment: {
-//         advance: {
-//           amount: totalAdvance,
-//         },
-
-//         balance: {
-//           amount: totalBalance,
-//         },
-//       },
-
-//       status: "pending",
-
-//       bookingDate: new Date(),
-
-//       emergencyContact: null,
-
-//       termsAgreed: false,
-
-//       termsAgreedAt: null,
-//     };
-
-//     // ==================================================
-//     // SAVE
-//     // ==================================================
-
-//     const newBooking =
-//       new tourBookingModel(
-//         bookingData
-//       );
-
-//     await newBooking.save();
-
-//     // ==================================================
-//     // RESPONSE
-//     // ==================================================
-
-//     return res.status(201).json({
-//       success: true,
-
-//       message:
-//         "Booking added to trolley successfully.",
-
-//       booking: newBooking,
-
-//       // Optional response data
-//       addonsTotal: totalAddons,
-
-//       advanceAmount: totalAdvance,
-
-//       balanceAmount: totalBalance,
-//     });
-//   } catch (error) {
-//     console.error(
-//       "ADD TO TROLLY ERROR:",
-//       error
-//     );
-
-//     return res.status(500).json({
-//       success: false,
-//       message:
-//         "Internal server error.",
-//     });
-//   }
-// };
 
 
 const addToTrolly = async (req, res) => {
@@ -5152,9 +1988,8 @@ const addToTrolly = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: `Booking failed: Invalid age for traveller ${
-            trav.firstName || "Unknown"
-          }. Age must be a number greater than 5.`,
+          message: `Booking failed: Invalid age for traveller ${trav.firstName || "Unknown"
+            }. Age must be a number greater than 5.`,
         });
       }
 
@@ -5170,9 +2005,8 @@ const addToTrolly = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: `Invalid package type for traveller: ${
-            trav.firstName || "Unknown"
-          }. Must be 'main' or 'variant'.`,
+          message: `Invalid package type for traveller: ${trav.firstName || "Unknown"
+            }. Must be 'main' or 'variant'.`,
         });
       }
 
@@ -5187,9 +2021,8 @@ const addToTrolly = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: `Variant package index is required for traveller: ${
-            trav.firstName || "Unknown"
-          }.`,
+          message: `Variant package index is required for traveller: ${trav.firstName || "Unknown"
+            }.`,
         });
       }
 
@@ -5202,22 +2035,20 @@ const addToTrolly = async (req, res) => {
       if (trav.packageType === "variant") {
         if (
           !tour.variantPackage?.[
-            trav.variantPackageIndex
+          trav.variantPackageIndex
           ]
         ) {
           return res.status(400).json({
             success: false,
-            message: `Variant package at index ${
-              trav.variantPackageIndex
-            } does not exist for traveller: ${
-              trav.firstName || "Unknown"
-            }.`,
+            message: `Variant package at index ${trav.variantPackageIndex
+              } does not exist for traveller: ${trav.firstName || "Unknown"
+              }.`,
           });
         }
 
         selectedPackage =
           tour.variantPackage[
-            trav.variantPackageIndex
+          trav.variantPackageIndex
           ];
       }
 
@@ -5228,9 +2059,8 @@ const addToTrolly = async (req, res) => {
       if (!trav.boardingPoint) {
         return res.status(400).json({
           success: false,
-          message: `Boarding point is required for traveller: ${
-            trav.firstName || "Unknown"
-          }`,
+          message: `Boarding point is required for traveller: ${trav.firstName || "Unknown"
+            }`,
         });
       }
 
@@ -5244,9 +2074,8 @@ const addToTrolly = async (req, res) => {
       if (!validBoarding) {
         return res.status(400).json({
           success: false,
-          message: `Invalid boarding point for traveller: ${
-            trav.firstName || "Unknown"
-          }`,
+          message: `Invalid boarding point for traveller: ${trav.firstName || "Unknown"
+            }`,
         });
       }
 
@@ -5262,9 +2091,8 @@ const addToTrolly = async (req, res) => {
       if (!trav.deboardingPoint) {
         return res.status(400).json({
           success: false,
-          message: `Deboarding point is required for traveller: ${
-            trav.firstName || "Unknown"
-          }`,
+          message: `Deboarding point is required for traveller: ${trav.firstName || "Unknown"
+            }`,
         });
       }
 
@@ -5278,9 +2106,8 @@ const addToTrolly = async (req, res) => {
       if (!validDeboarding) {
         return res.status(400).json({
           success: false,
-          message: `Invalid deboarding point for traveller: ${
-            trav.firstName || "Unknown"
-          }`,
+          message: `Invalid deboarding point for traveller: ${trav.firstName || "Unknown"
+            }`,
         });
       }
 
@@ -5348,7 +2175,7 @@ const addToTrolly = async (req, res) => {
 
           trip =
             selectedPackage.flightDetails?.[
-              flightIndex
+            flightIndex
             ];
           tripLabel = "flight";
 
@@ -5371,7 +2198,7 @@ const addToTrolly = async (req, res) => {
 
           trip =
             selectedPackage.trainDetails?.[
-              trainIndex
+            trainIndex
             ];
           tripLabel = "train";
 
@@ -5394,7 +2221,7 @@ const addToTrolly = async (req, res) => {
             (addon) =>
               String(
                 addon._id ||
-                  addon.id
+                addon.id
               ) ===
               String(selectedAddonId)
           );
@@ -5519,7 +2346,7 @@ const addToTrolly = async (req, res) => {
           ) || 0;
 
         switch (
-          trav.sharingType?.toLowerCase()
+        trav.sharingType?.toLowerCase()
         ) {
           case "double":
             travellerBalance =
@@ -5538,9 +2365,8 @@ const addToTrolly = async (req, res) => {
           default:
             return res.status(400).json({
               success: false,
-              message: `Invalid sharing type for adult traveller: ${
-                trav.firstName || "Unknown"
-              }.`,
+              message: `Invalid sharing type for adult traveller: ${trav.firstName || "Unknown"
+                }.`,
             });
         }
       }
@@ -5557,7 +2383,7 @@ const addToTrolly = async (req, res) => {
           ) || 0;
 
         switch (
-          trav.sharingType?.toLowerCase()
+        trav.sharingType?.toLowerCase()
         ) {
           case "withberth":
             travellerBalance =
@@ -5576,9 +2402,8 @@ const addToTrolly = async (req, res) => {
           default:
             return res.status(400).json({
               success: false,
-              message: `Invalid sharing type for child traveller: ${
-                trav.firstName || "Unknown"
-              }.`,
+              message: `Invalid sharing type for child traveller: ${trav.firstName || "Unknown"
+                }.`,
             });
         }
       }
@@ -5599,9 +2424,8 @@ const addToTrolly = async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: `Booking failed: Could not calculate prices for traveller ${
-            trav.firstName || "Unknown"
-          }. Please check tour prices.`,
+          message: `Booking failed: Could not calculate prices for traveller ${trav.firstName || "Unknown"
+            }. Please check tour prices.`,
         });
       }
 
@@ -5670,37 +2494,37 @@ const addToTrolly = async (req, res) => {
         letters.charAt(
           Math.floor(
             Math.random() *
-              letters.length
+            letters.length
           )
         ) +
         letters.charAt(
           Math.floor(
             Math.random() *
-              letters.length
+            letters.length
           )
         ) +
         digits.charAt(
           Math.floor(
             Math.random() *
-              digits.length
+            digits.length
           )
         ) +
         digits.charAt(
           Math.floor(
             Math.random() *
-              digits.length
+            digits.length
           )
         ) +
         letters.charAt(
           Math.floor(
             Math.random() *
-              letters.length
+            letters.length
           )
         ) +
         letters.charAt(
           Math.floor(
             Math.random() *
-              letters.length
+            letters.length
           )
         );
 

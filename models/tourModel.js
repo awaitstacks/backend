@@ -125,6 +125,10 @@ const tourSchema = new mongoose.Schema({
   available: { type: Boolean, default: true },
   bookingClosed: { type: Boolean, default: false },
   tripCancelled: { type: Boolean, default: false },
+  costing: { type: mongoose.Schema.Types.ObjectId, ref: "tourCosting", default: null },
+  tripCode: { type: String, default: "" },
+  costing: { type: mongoose.Schema.Types.ObjectId, ref: "tourCosting", default: null },
+  tripCode: { type: String, default: "" },
 
   // 🚨 New section for second package
   // 🚨 change from object → array of objects

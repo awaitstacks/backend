@@ -5,6 +5,7 @@ import { v2 as cloudinary } from "cloudinary";
 import jwt from "jsonwebtoken";
 
 import tourModel from "../models/tourModel.js";
+import { costingProblem, claimCosting, releaseCosting } from "../utils/tourCostingLink.js";
 import userModel from "../models/userModel.js";
 import Terms from "../models/termModel.js";
 import tourBookingModel from "../models/tourBookingmodel.js";
@@ -291,6 +292,7 @@ const addTour = async (req, res) => {
             boardingPoints,
             deboardingPoints,
             variantPackage,
+            costingId,
         } = req.body;
 
         // Image handling
@@ -322,6 +324,11 @@ const addTour = async (req, res) => {
                 success: false,
                 message: "Missing required tour details",
             });
+        }
+        // Costing la irundhu trip — image upload ku munnaadi check
+        if (costingId) {
+            const problem = await costingProblem(costingId);
+            if (problem) return res.json({ success: false, message: problem });
         }
 
         // Image upload function
@@ -650,9 +657,31 @@ const addTour = async (req, res) => {
             variantPackage: parsedVariants,
         };
 
+        // // Save tour to database
+        // const newTour = new tourModel(tourData);
+        // await newTour.save();
+
+        // Costing la irundhu tour name + trip start date
+        const newTourId = new mongoose.Types.ObjectId();
+        let linkedCosting = null;
+        if (costingId) {
+            const claim = await claimCosting(costingId, newTourId, req);
+            if (claim.error) return res.json({ success: false, message: claim.error });
+            linkedCosting = claim.costing;
+            tourData.title = linkedCosting.variantName;
+            tourData.lastBookingDate = new Date(linkedCosting.tripStartDate);
+            tourData.costing = linkedCosting._id;
+            tourData.tripCode = linkedCosting.tripCode;
+        }
+
         // Save tour to database
-        const newTour = new tourModel(tourData);
-        await newTour.save();
+        const newTour = new tourModel({ _id: newTourId, ...tourData });
+        try {
+            await newTour.save();
+        } catch (e) {
+            if (linkedCosting) await releaseCosting(linkedCosting._id, newTourId);
+            throw e;
+        }
 
         res.json({
             success: true,

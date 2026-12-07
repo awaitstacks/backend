@@ -75,6 +75,7 @@ import { getCancellationAnalytics } from "../controllers/cancellationAnalyticsCo
 import { getStaffPerformance, getFitPerformance } from "../controllers/performanceController.js";
 import { trackVisit, trafficReport, trafficVisitors, trafficVisitorJourney } from "../controllers/trafficController.js";
 import { get } from "mongoose";
+import taskPlannerRouter from "./taskPlannerRoute.js";
 // Admin + Staff. IT mattum routes ku authAdminStrict.
 const authAdmin = authAdminOrStaff();
 const touradminRouter = express.Router();
@@ -206,4 +207,6 @@ touradminRouter.delete("/queries/:queryId/replies/:replyId", authAdmin, deleteTo
 // Payment Tasks dashboard — same backend as Tour Admin side, authAdmin-oda gate pannirukom mattum.
 touradminRouter.get("/payment-tasks", authAdmin, getPaymentTasks);
 touradminRouter.post("/payment-tasks/mark-done", authAdmin, markPaymentTaskDone);
+// Task Planner (Variants / Costing / Task Scheduler / Requests / My Tasks)
+touradminRouter.use("/task-planner", taskPlannerRouter);
 export default touradminRouter;

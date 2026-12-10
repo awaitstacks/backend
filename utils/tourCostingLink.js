@@ -4,7 +4,7 @@
 import mongoose from "mongoose";
 import tripModel from "../models/tourCostingModel.js";
 import tourModel from "../models/tourModel.js";
-import { todayIST, addDays } from "./taskPlannerLogic.js";
+import { todayIST, addDays, tripTitle } from "./taskPlannerLogic.js";
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ""));
 
@@ -42,7 +42,7 @@ export const freeCostings = async () => {
 // Ore read la check (claim kum adhe read dhaan use pannum — illana race)
 const readAndCheck = async (costingId) => {
   if (!isId(costingId)) return { error: "Please select the trip from costing." };
-  const c = await tripModel.findById(costingId).select("variantName tripCode tour tourLinkedAt").lean();
+  const c = await tripModel.findById(costingId).select("variantName tripCode tripStartDate tour tourLinkedAt").lean();
   if (!c) return { error: "The selected trip was not found. Please refresh and select again." };
   if (await tourAlive(c)) return { error: `A tour is already created for ${c.tripCode}. Please select another trip.` };
   return { c };
@@ -59,14 +59,15 @@ export const claimCosting = async (costingId, tourId, req) => {
     .findOneAndUpdate(
       { _id: c._id, tour: c.tour ?? null, tourLinkedAt: c.tourLinkedAt ?? null },
       {
-        $set: { tour: tourId, tourTitle: c.variantName, tourLinkedAt: new Date() },
+        $set: { tour: tourId, tourTitle: tripTitle(c.variantName, c.tripStartDate, c.tripCode), tourLinkedAt: new Date() },
         $push: { history: { action: "Tour created", at: new Date(), by: actorOf(req), to: String(tourId) } },
       },
       { new: true },
     )
     .lean();
   if (!claimed) return { error: `A tour was just created for ${c.tripCode}. Please select another trip.` };
-  return { costing: claimed };
+  // tripTitle → tour title ("AV012 - AGRA VARANASI FEB 2027")
+  return { costing: { ...claimed, tripTitle: tripTitle(claimed.variantName, claimed.tripStartDate, claimed.tripCode) } };
 };
 
 // Tour save fail aanaa costing a thirumba free pannu

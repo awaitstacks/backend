@@ -38,6 +38,7 @@ const tourCostingSchema = new mongoose.Schema(
     tripStartDate: { ...DAY, required: true },
     vendorStartDate: { ...DAY },
     manualCode: { type: Boolean, default: false }, // mudhal costing — code kaiyaala kuduthadhu
+    codeDigits: { type: Number, default: 3 }, // number la evlo digit — mudhal code la type pannadhu (NEP01 → 2, AV012 → 3)
     skippedSerial: { type: Boolean, default: false }, // "Skip serial" button
     tour: { type: mongoose.Schema.Types.ObjectId, default: null, index: true }, // tourModel _id (link)
     tourTitle: { type: String, default: "" },

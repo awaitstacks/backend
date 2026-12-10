@@ -10,11 +10,11 @@ import authTour from "../middlewares/authTour.js";
 import { authStaff } from "../middlewares/authStaff.js";
 import {
   listStaffOptions,
-  listVariants, createVariant, updateVariant,
+  listVariants, createVariant, updateVariant, deleteVariant,
   nextTripCode, listTrips, listCostingsForTour, createTrip, updateTrip,
-  listTemplates, createTemplate, updateTemplate,
-  listAssignments, assignTasks, removeAssignment, listAllTasks,
-  myTasks, myTaskHistory, completeMyTask, reopenMyTask, requestEta, requestForward, cancelMyRequest,
+  listTemplates, createTemplate, updateTemplate, deleteTemplate,
+  listAssignments, assignTasks, removeAssignment, listAllTasks, taskAnalytics, editTask, deleteTask, adminReopenTask,
+  myTasks, myTaskHistory, completeMyTask, reopenMyTask, requestEta, requestForward, cancelMyRequest, clearMyCompleted,
   listRequests, decideRequest,
 } from "../controllers/taskPlannerController.js";
 
@@ -61,6 +61,7 @@ taskPlannerRouter.get("/staff-options", allow(K, R), listStaffOptions);
 taskPlannerRouter.get("/variants", allow(V, T, K, R), listVariants);
 taskPlannerRouter.post("/variants", allow(V), createVariant);
 taskPlannerRouter.put("/variants/:id", allow(V), updateVariant);
+taskPlannerRouter.delete("/variants/:id", allow(V), deleteVariant); // costing illaadha variant mattum
 
 // 2. Costing
 taskPlannerRouter.get("/costings/next-code", allow(T), nextTripCode);
@@ -73,10 +74,16 @@ taskPlannerRouter.patch("/costings/:id", allow(T), updateTrip);
 taskPlannerRouter.get("/templates", allow(K), listTemplates);
 taskPlannerRouter.post("/templates", allow(K), createTemplate);
 taskPlannerRouter.put("/templates/:id", allow(K), updateTemplate);
+taskPlannerRouter.get("/templates/:id/usage", allow(K), deleteTemplate); // delete confirm ku counts
+taskPlannerRouter.delete("/templates/:id", allow(K), deleteTemplate);
 taskPlannerRouter.get("/assignments", allow(K), listAssignments);
 taskPlannerRouter.post("/assignments", allow(K), assignTasks);
 taskPlannerRouter.delete("/assignments/:id", allow(K), removeAssignment);
 taskPlannerRouter.get("/all-tasks", allow(K, R), listAllTasks);
+taskPlannerRouter.get("/analytics", allow(K, R), taskAnalytics); // Employee Performance → Tasks tab
+taskPlannerRouter.patch("/tasks/:id", allow(K), editTask);
+taskPlannerRouter.delete("/tasks/:id", allow(K), deleteTask);
+taskPlannerRouter.patch("/tasks/:id/reopen", allow(K), adminReopenTask); // completed → pending (admin)
 
 // 4. My Tasks (staff login)
 taskPlannerRouter.get("/my/staff-options", authStaff, listStaffOptions);
@@ -84,6 +91,7 @@ taskPlannerRouter.get("/my/tasks", authStaff, myTasks);
 taskPlannerRouter.get("/my/tasks/:id/history", authStaff, myTaskHistory);
 taskPlannerRouter.patch("/my/tasks/:id/complete", authStaff, completeMyTask);
 taskPlannerRouter.patch("/my/tasks/:id/reopen", authStaff, reopenMyTask);
+taskPlannerRouter.post("/my/tasks/clear-completed", authStaff, clearMyCompleted); // staff page la mattum maraiyum
 taskPlannerRouter.post("/my/tasks/:id/eta-request", authStaff, requestEta);
 taskPlannerRouter.post("/my/tasks/:id/forward-request", authStaff, requestForward);
 taskPlannerRouter.delete("/my/requests/:requestId", authStaff, cancelMyRequest);

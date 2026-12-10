@@ -1913,7 +1913,8 @@ const updateTourProfile = async (req, res) => {
     }
 
     // 8. Update other fields
-    if (title) updateFields.title = title;
+    // Costing link aana tour — title Tour Costing la irundhu mattum (inga maatha mudiyaadhu)
+    if (title && !tour.costing) updateFields.title = title;
     if (remarks) updateFields.remarks = remarks;
     if (batch) updateFields.batch = batch;
     if (lastBookingDate) updateFields.lastBookingDate = lastBookingDate;
@@ -6384,7 +6385,7 @@ const addTour = async (req, res) => {
       const claim = await claimCosting(costingId, newTourId, req);
       if (claim.error) return res.json({ success: false, message: claim.error });
       linkedCosting = claim.costing;
-      tourData.title = linkedCosting.variantName;
+      tourData.title = linkedCosting.tripTitle || linkedCosting.variantName;
       tourData.lastBookingDate = new Date(linkedCosting.tripStartDate);
       tourData.costing = linkedCosting._id;
       tourData.tripCode = linkedCosting.tripCode;

@@ -29,7 +29,7 @@ const historySchema = new mongoose.Schema(
 );
 
 // ─── Task template ───
-//   manual        → manualDate (orey naal)
+//   manual        → manualDate (from) … manualEndDate (to) — andha naatkal ellaam remind
 //   auto + once   → trip start − daysBefore (orey naal)
 //   auto + repeat → trip start − daysBefore AND − (daysBefore − 1) (2 naal)
 const templateSchema = new mongoose.Schema(
@@ -39,16 +39,23 @@ const templateSchema = new mongoose.Schema(
     type: { type: String, enum: ["manual", "auto"], required: true },
     mode: { type: String, enum: ["once", "repeat", ""], default: "" },
     daysBefore: { type: Number, min: 0, max: 365, default: null },
-    manualDate: { ...DAY },
+    baseOn: { type: String, enum: ["trip", "vendor"], default: "trip" }, // auto: trip start date / vendor start date la irundhu count
+    manualDate: { ...DAY }, // from
+    manualEndDate: { ...DAY }, // to ("" = from date mattum)
+    manualWeekdays: { type: [Number], default: [] }, // [] = ellaa naal um; [5] = from–to la ovvoru Friday mattum (0 Sun … 6 Sat)
     active: { type: Boolean, default: true },
     createdBy: { type: actorSchema, default: () => ({}) },
+    // Delete pannadhu — list la varaadhu; pazhaya staff tasks history ku template irukkum
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
+// Assign — oru TRIP (costing) ku mattum. (Pudhu collection: tripassignments)
 const assignmentSchema = new mongoose.Schema(
   {
-    variant: { type: mongoose.Schema.Types.ObjectId, ref: "tourVariant", required: true },
+    trip: { type: mongoose.Schema.Types.ObjectId, ref: "tourCosting", default: null }, // null = trip illaadha manual task
+    variant: { type: mongoose.Schema.Types.ObjectId, ref: "tourVariant", default: null },
     template: { type: mongoose.Schema.Types.ObjectId, ref: "taskTemplate", required: true },
     staff: { type: mongoose.Schema.Types.ObjectId, ref: "staff", required: true },
     active: { type: Boolean, default: true },
@@ -56,18 +63,21 @@ const assignmentSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-assignmentSchema.index({ variant: 1, template: 1, staff: 1 }, { unique: true });
+assignmentSchema.index({ trip: 1, template: 1, staff: 1 }, { unique: true });
+assignmentSchema.index({ variant: 1, active: 1 });
 assignmentSchema.index({ staff: 1, active: 1 });
 
 const scheduledTaskSchema = new mongoose.Schema(
   {
-    assignment: { type: mongoose.Schema.Types.ObjectId, ref: "taskAssignment", required: true },
+    assignment: { type: mongoose.Schema.Types.ObjectId, ref: "tripAssignment", required: true },
     template: { type: mongoose.Schema.Types.ObjectId, ref: "taskTemplate", required: true },
-    variant: { type: mongoose.Schema.Types.ObjectId, ref: "tourVariant", required: true },
+    variant: { type: mongoose.Schema.Types.ObjectId, ref: "tourVariant", default: null },
     variantName: { type: String, default: "" },
     trip: { type: mongoose.Schema.Types.ObjectId, ref: "tourCosting", default: null }, // manual task ku null
     tripCode: { type: String, default: "" },
     tripStartDate: { type: String, default: "" },
+    vendorStartDate: { type: String, default: "" },
+    baseOn: { type: String, enum: ["trip", "vendor"], default: "trip" }, // endha date vechu remind date vandhuchu
     title: { type: String, default: "" },
     description: { type: String, default: "" },
     kind: { type: String, enum: ["manual", "once", "repeat"], required: true },
@@ -76,10 +86,12 @@ const scheduledTaskSchema = new mongoose.Schema(
     dueDate: { ...DAY },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "staff", required: true, index: true },
     status: { type: String, enum: ["pending", "completed", "cancelled"], default: "pending" },
-    cancelReason: { type: String, enum: ["", "trip", "assignment"], default: "" },
+    cancelReason: { type: String, enum: ["", "trip", "assignment", "admin"], default: "" }, // admin = All staff tasks la Delete
     etaChanged: { type: Boolean, default: false },
     completedAt: { type: Date, default: null },
     completedBy: { type: actorSchema, default: null },
+    // Staff My Tasks la "Clear completed" pannaa — staff page la mattum maraiyum; admin pages la eppovum theriyum
+    staffClearedAt: { type: Date, default: null },
     history: { type: [historySchema], default: [] },
   },
   { timestamps: true },
@@ -93,9 +105,10 @@ const requestSchema = new mongoose.Schema(
     type: { type: String, enum: ["eta", "forward"], required: true },
     requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: "staff", required: true },
     newDate: { ...DAY },
-    toStaff: { type: mongoose.Schema.Types.ObjectId, ref: "staff", default: null },
+    toStaff: { type: mongoose.Schema.Types.ObjectId, ref: "staff", default: null }, // mudhal aal (pazhaya data um idhu dhaan)
+    toStaffs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "staff" }], default: [] }, // pala per ku forward (toStaff um idhula irukkum)
     reason: { type: String, trim: true, default: "" },
-    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
+    status: { type: String, enum: ["pending", "approved", "rejected", "withdrawn"], default: "pending", index: true }, // withdrawn = staff thaane revoke pannadhu
     decidedBy: { type: actorSchema, default: null },
     decidedAt: { type: Date, default: null },
     decisionNote: { type: String, trim: true, default: "" },
@@ -105,6 +118,6 @@ const requestSchema = new mongoose.Schema(
 
 const model = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
 export const taskTemplateModel = model("taskTemplate", templateSchema);
-export const assignmentModel = model("taskAssignment", assignmentSchema);
+export const assignmentModel = model("tripAssignment", assignmentSchema); // collection: tripassignments
 export const taskModel = model("scheduledTask", scheduledTaskSchema);
 export const requestModel = model("taskRequest", requestSchema);

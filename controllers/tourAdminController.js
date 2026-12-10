@@ -668,7 +668,7 @@ const addTour = async (req, res) => {
             const claim = await claimCosting(costingId, newTourId, req);
             if (claim.error) return res.json({ success: false, message: claim.error });
             linkedCosting = claim.costing;
-            tourData.title = linkedCosting.variantName;
+            tourData.title = linkedCosting.tripTitle || linkedCosting.variantName;
             tourData.lastBookingDate = new Date(linkedCosting.tripStartDate);
             tourData.costing = linkedCosting._id;
             tourData.tripCode = linkedCosting.tripCode;

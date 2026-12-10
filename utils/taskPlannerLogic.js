@@ -29,7 +29,9 @@ export const nextSuffix = (s = "") => {
 // Suffix order: "" < "A" < "B" < … < "Z" < "AA"
 const suffixRank = (s = "") => (s ? s.length * 1000 + s.split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0) : 0);
 
-export const formatTripCode = (code, serial, suffix = "") => `${code}${String(serial).padStart(3, "0")}${suffix}`;
+// digits = mudhal code la evlo digit type pannaango (NEP01 → 2, AV012 → 3). Default 3.
+export const formatTripCode = (code, serial, suffix = "", digits = 3) =>
+  `${code}${String(serial).padStart(Math.min(Math.max(Number(digits) || 3, 1), 6), "0")}${suffix}`;
 
 /**
  * Adutha trip code.
@@ -52,22 +54,52 @@ export const nextTripNumber = (trips = [], { skip = false } = {}) => {
 };
 
 // ─── Task remind dates ───
-//   manual        → [manualDate]
+//   manual        → manualDate … manualEndDate (ellaa naal um; manualWeekdays kuduthaa andha kizhamai mattum)
 //   auto once  30 → [start − 30]
 //   auto repeat 20→ [start − 20, start − 19]   (2 naal mattum)
-export const remindDatesFor = (template, tripStartDate) => {
-  if (template.type === "manual") return template.manualDate ? [template.manualDate] : [];
-  if (!tripStartDate) return [];
+//   start = template.baseOn "vendor" na vendor start date, illana trip start date
+//   (vendor date illaadha trip ku vendor-based task varaadhu — vendor date pottadhum varum)
+// "2026-12-11" → 5 (Friday). 0 = Sunday … 6 = Saturday
+export const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const weekdaysText = (wd = []) => [...wd].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => WD[d]).join(", ");
+export const baseDateFor = (template, tripStartDate, vendorStartDate) => (template.baseOn === "vendor" ? vendorStartDate || "" : tripStartDate || "");
+export const remindDatesFor = (template, tripStartDate, vendorStartDate) => {
+  if (template.type === "manual") {
+    if (!template.manualDate) return [];
+    const end = template.manualEndDate && template.manualEndDate > template.manualDate ? template.manualEndDate : template.manualDate;
+    const wd = Array.isArray(template.manualWeekdays) ? template.manualWeekdays : [];
+    const out = [];
+    for (let d = template.manualDate; d <= end && out.length < 62; d = addDays(d, 1)) {
+      if (!wd.length || wd.includes(weekdayOf(d))) out.push(d);
+    }
+    return out;
+  }
+  const start = baseDateFor(template, tripStartDate, vendorStartDate);
+  if (!start) return [];
   const d = Math.max(0, Number(template.daysBefore) || 0);
-  const first = addDays(tripStartDate, -d);
-  if (template.mode === "repeat" && d > 0) return [first, addDays(tripStartDate, -(d - 1))];
+  const first = addDays(start, -d);
+  if (template.mode === "repeat" && d > 0) return [first, addDays(start, -(d - 1))];
   return [first];
 };
 
 // "30 days before trip" / "20 & 19 days before trip" / "On 12 Dec 2026"
 export const ruleText = (t) => {
-  if (t.type === "manual") return t.manualDate ? `On ${t.manualDate}` : "Manual";
+  if (t.type === "manual") {
+    if (!t.manualDate) return "Manual";
+    if (t.manualEndDate && t.manualEndDate > t.manualDate && t.manualWeekdays?.length) return `Every ${weekdaysText(t.manualWeekdays)} from ${t.manualDate} to ${t.manualEndDate}`;
+    return t.manualEndDate && t.manualEndDate > t.manualDate ? `From ${t.manualDate} to ${t.manualEndDate}` : `On ${t.manualDate}`;
+  }
   const d = Number(t.daysBefore) || 0;
-  if (t.mode === "repeat" && d > 0) return `${d} & ${d - 1} days before trip`;
-  return d === 0 ? "On trip start date" : `${d} days before trip`;
+  const base = t.baseOn === "vendor" ? "vendor start" : "trip start";
+  if (t.mode === "repeat" && d > 0) return `${d} & ${d - 1} days before ${base}`;
+  return d === 0 ? `On ${base} date` : `${d} days before ${base}`;
+};
+
+// "AV012 - AGRA VARANASI FEB 2027" — tour title (trip code + variant + trip start month & year)
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+export const tripTitle = (variantName, tripStartDate, tripCode = "") => {
+  const m = /^(\d{4})-(\d{2})/.exec(tripStartDate || "");
+  const base = m ? `${variantName} ${MON[Number(m[2]) - 1]} ${m[1]}` : variantName || "";
+  return tripCode ? `${tripCode} - ${base}` : base;
 };

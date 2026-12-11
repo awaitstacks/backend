@@ -83,8 +83,40 @@ export const remindDatesFor = (template, tripStartDate, vendorStartDate) => {
   return [first];
 };
 
+// ─── Occurrence basis: ovvoru vaaram (kizhamai) / ovvoru maasam (date) ───
+//   manualDate = start, manualEndDate = end ("" = mudivu illa). Ovvoru date um thani task.
+//   Maasam: 31 kuduthu Feb na → 28/29 (andha maasa kadaisi naal)
+export const isRepeat = (t) => !!t && t.type === "manual" && (t.repeatEvery === "week" || t.repeatEvery === "month");
+const lastDayOf = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(); // m = 1…12
+export const occursOn = (t, day) => {
+  if (!isRepeat(t) || !isDay(day)) return false;
+  if (t.manualDate && day < t.manualDate) return false;
+  if (t.manualEndDate && day > t.manualEndDate) return false;
+  if (t.repeatEvery === "week") return (t.repeatWeekdays || []).includes(weekdayOf(day));
+  const [y, m, d] = day.split("-").map(Number);
+  const last = lastDayOf(y, m);
+  return (t.repeatMonthDays || []).some((n) => Math.min(Number(n), last) === d);
+};
+// from … to la ulla occurrence dates (max kitta nirutthum)
+export const occurrencesBetween = (t, from, to, max = 60) => {
+  const out = [];
+  if (!isRepeat(t) || !isDay(from) || !isDay(to)) return out;
+  for (let d = from; d <= to && out.length < max; d = addDays(d, 1)) if (occursOn(t, d)) out.push(d);
+  return out;
+};
+// from (andha naal um sertthu) apram vara mudhal occurrence — illana ""
+export const nextOccurrence = (t, from) => {
+  const end = t.manualEndDate && t.manualEndDate < addDays(from, 400) ? t.manualEndDate : addDays(from, 400);
+  return occurrencesBetween(t, from, end, 1)[0] || "";
+};
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
+export const monthDaysText = (days = []) => [...days].map(Number).sort((a, b) => a - b).map(ordinal).join(", ");
+export const repeatText = (t) =>
+  t.repeatEvery === "week" ? `Every ${weekdaysText(t.repeatWeekdays || [])}` : `Every month on the ${monthDaysText(t.repeatMonthDays || [])}`;
+
 // "30 days before trip" / "20 & 19 days before trip" / "On 12 Dec 2026"
 export const ruleText = (t) => {
+  if (isRepeat(t)) return `${repeatText(t)}, from ${t.manualDate}${t.manualEndDate ? ` to ${t.manualEndDate}` : ""}`;
   if (t.type === "manual") {
     if (!t.manualDate) return "Manual";
     if (t.manualEndDate && t.manualEndDate > t.manualDate && t.manualWeekdays?.length) return `Every ${weekdaysText(t.manualWeekdays)} from ${t.manualDate} to ${t.manualEndDate}`;

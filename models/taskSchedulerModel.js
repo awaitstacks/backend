@@ -43,6 +43,12 @@ const templateSchema = new mongoose.Schema(
     manualDate: { ...DAY }, // from
     manualEndDate: { ...DAY }, // to ("" = from date mattum)
     manualWeekdays: { type: [Number], default: [] }, // [] = ellaa naal um; [5] = from–to la ovvoru Friday mattum (0 Sun … 6 Sat)
+    // Occurrence basis (type "manual" + repeatEvery): ovvoru vaaram / ovvoru maasam — ovvoru thadavaiyum thani task.
+    //   manualDate = start, manualEndDate = end ("" = mudivu illa)
+    repeatEvery: { type: String, enum: ["", "week", "month"], default: "" },
+    repeatWeekdays: { type: [Number], default: [] }, // week: 0 Sun … 6 Sat
+    repeatMonthDays: { type: [Number], default: [] }, // month: 1 … 31 (chinna maasam na kadaisi naal)
+    resumedAt: { type: Date, default: null }, // Turn on panna neram — off la irundha naatkalukku task varaadhu
     active: { type: Boolean, default: true },
     createdBy: { type: actorSchema, default: () => ({}) },
     // Delete pannadhu — list la varaadhu; pazhaya staff tasks history ku template irukkum
@@ -60,6 +66,7 @@ const assignmentSchema = new mongoose.Schema(
     staff: { type: mongoose.Schema.Types.ObjectId, ref: "staff", required: true },
     active: { type: Boolean, default: true },
     assignedBy: { type: actorSchema, default: () => ({}) },
+    since: { type: String, default: "" }, // Occurrence task — indha naal la irundhu dhaan (marupadi assign pannaa pudhu naal)
   },
   { timestamps: true },
 );
@@ -83,6 +90,8 @@ const scheduledTaskSchema = new mongoose.Schema(
     kind: { type: String, enum: ["manual", "once", "repeat"], required: true },
     daysBefore: { type: Number, default: null },
     remindDates: { type: [String], default: [] },
+    occurrence: { type: String, default: null }, // Occurrence task: andha thadavai oda date ("2027-01-05"). Matha tasks ku null
+    repeatEvery: { type: String, default: "" }, // "week" / "month" — My Tasks la label ku
     dueDate: { ...DAY },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "staff", required: true, index: true },
     status: { type: String, enum: ["pending", "completed", "cancelled"], default: "pending" },
@@ -96,7 +105,9 @@ const scheduledTaskSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-scheduledTaskSchema.index({ assignment: 1, trip: 1 }, { unique: true });
+// Occurrence task ku ore assignment la pala task (ovvoru date ku onnu). Pazhaya {assignment, trip} index ah
+// ensureTaskIndexes() maathum (data thodaadhu).
+scheduledTaskSchema.index({ assignment: 1, trip: 1, occurrence: 1 }, { unique: true });
 scheduledTaskSchema.index({ assignedTo: 1, status: 1, dueDate: 1 });
 
 const requestSchema = new mongoose.Schema(

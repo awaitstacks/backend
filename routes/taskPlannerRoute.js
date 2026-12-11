@@ -13,7 +13,7 @@ import {
   listVariants, createVariant, updateVariant, deleteVariant,
   nextTripCode, listTrips, listCostingsForTour, createTrip, updateTrip,
   listTemplates, createTemplate, updateTemplate, deleteTemplate,
-  listAssignments, assignTasks, removeAssignment, listAllTasks, taskAnalytics, editTask, deleteTask, adminReopenTask,
+  listAssignments, assignTasks, removeAssignment, listAllTasks, taskAnalytics, editTask, deleteTask, adminReopenTask, openUpcomingTask,
   myTasks, myTaskHistory, completeMyTask, reopenMyTask, requestEta, requestForward, cancelMyRequest, clearMyCompleted,
   listRequests, decideRequest,
 } from "../controllers/taskPlannerController.js";
@@ -81,6 +81,7 @@ taskPlannerRouter.post("/assignments", allow(K), assignTasks);
 taskPlannerRouter.delete("/assignments/:id", allow(K), removeAssignment);
 taskPlannerRouter.get("/all-tasks", allow(K, R), listAllTasks);
 taskPlannerRouter.get("/analytics", allow(K, R), taskAnalytics); // Employee Performance → Tasks tab
+taskPlannerRouter.post("/tasks/upcoming", allow(K), openUpcomingTask); // occurrence — varappogum date ah edit / delete panna
 taskPlannerRouter.patch("/tasks/:id", allow(K), editTask);
 taskPlannerRouter.delete("/tasks/:id", allow(K), deleteTask);
 taskPlannerRouter.patch("/tasks/:id/reopen", allow(K), adminReopenTask); // completed → pending (admin)

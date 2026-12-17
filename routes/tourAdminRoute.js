@@ -54,6 +54,7 @@ import {
   deleteQuery,
   editTourAdminReply,
   deleteTourAdminReply,
+  reactTourAdminReply,
   getTourAdminQuerySync,
   getStaffForQueries,
   getEditHistory,
@@ -204,6 +205,7 @@ touradminRouter.get("/queries/:queryId/replies", authAdmin, getTourAdminReplies)
 touradminRouter.post("/queries/:queryId/replies", authAdmin, queryUpload, addTourAdminReply);
 touradminRouter.patch("/queries/:queryId/replies/:replyId", authAdmin, queryUpload, editTourAdminReply);
 touradminRouter.delete("/queries/:queryId/replies/:replyId", authAdmin, deleteTourAdminReply);
+touradminRouter.patch("/queries/:queryId/replies/:replyId/react", authAdmin, reactTourAdminReply); // 👍 ❤️ on / off
 // Payment Tasks dashboard — same backend as Tour Admin side, authAdmin-oda gate pannirukom mattum.
 touradminRouter.get("/payment-tasks", authAdmin, getPaymentTasks);
 touradminRouter.post("/payment-tasks/mark-done", authAdmin, markPaymentTaskDone);

@@ -5582,9 +5582,27 @@ const QUERY_FILE_TYPES = {
     "image/png": "image",
     "image/webp": "image",
     "application/pdf": "pdf",
+    // Video — iPhone / iPad (.mov), Android (.mp4 / .3gp), Windows / Mac (.mp4 / .webm / .m4v)
+    "video/mp4": "video",
+    "video/quicktime": "video",
+    "video/webm": "video",
+    "video/3gpp": "video",
+    "video/3gpp2": "video",
+    "video/x-m4v": "video",
 };
 const QUERY_MAX_FILES = 5;
-const QUERY_MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const QUERY_MAX_FILE_SIZE = 5 * 1024 * 1024; // photo / PDF — 5 MB
+const QUERY_MAX_VIDEO_SIZE = 100 * 1024 * 1024; // video — 100 MB (Cloudinary free plan max)
+const QUERY_MAX_VIDEOS = 2; // oru thadava max 2 videos
+const QUERY_TYPE_TEXT = "Only photos (JPG, PNG, WEBP), PDF or videos (MP4, MOV, WEBM, 3GP).";
+const isVideoFile = (f) => QUERY_FILE_TYPES[f.mimetype] === "video";
+const isTooBig = (f) => f.size > (isVideoFile(f) ? QUERY_MAX_VIDEO_SIZE : QUERY_MAX_FILE_SIZE);
+const tooBigText = (f) => `"${f.originalname}" is larger than ${isVideoFile(f) ? "100" : "5"} MB`;
+const TOO_MANY_VIDEOS = `You can add up to ${QUERY_MAX_VIDEOS} videos at a time`;
+// Oru request la ellaa files um serthu (video + PDF + photo) max 100 MB
+const QUERY_MAX_TOTAL_SIZE = 100 * 1024 * 1024;
+const isTotalTooBig = (files) => files.reduce((n, f) => n + (f.size || 0), 0) > QUERY_MAX_TOTAL_SIZE;
+const TOTAL_TOO_BIG = "These files add up to more than 100 MB. Send some of them in another reply.";
 
 // multer upload.array("attachments") → array
 // multer upload.fields([{ name: "attachments" }]) → object
@@ -5601,18 +5619,80 @@ const destroyAttachments = (attachments) =>
         ),
     );
 
-// Image → "image", PDF → "raw" (raw la PDF direct ah open/download aagum)
+// Periya video — 20 MB chunk chunk ah Cloudinary ku (net slow aanaalum fail aagaadhu)
+const uploadLargeVideo = (path) =>
+    new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_large(
+            path,
+            { folder: "queries", resource_type: "video", chunk_size: 20 * 1024 * 1024, use_filename: true, unique_filename: true },
+            (err, result) => (err ? reject(err) : resolve(result)),
+        );
+    });
+
+// ════════════════════════════════════════════════════════════════
+//  VIDEO AUTO-DELETE — Cloudinary free plan credits kaapaatha
+//  Ticket Close aagi 30 naal aanaa, adhula irukura videos mattum (ticket + replies)
+//  Cloudinary la irundhum DB la irundhum poidum. Photos / PDF appadiye irukkum.
+//  Server start aagi 1 nimisham kazhichu, apram 6 mani nerathukku oru thadava.
+// ════════════════════════════════════════════════════════════════
+const VIDEO_KEEP_DAYS = 30;
+const isVideoAttachment = (a) => a?.fileType === "video";
+
+async function cleanupClosedTicketVideos() {
+    const cutoff = new Date(Date.now() - VIDEO_KEEP_DAYS * 24 * 60 * 60 * 1000);
+    const tickets = await Query.find({
+        status: "close",
+        closedAt: { $lte: cutoff },
+        $or: [{ "attachments.fileType": "video" }, { "replies.attachments.fileType": "video" }],
+    })
+        .select("_id attachments replies._id replies.attachments")
+        .limit(50)
+        .lean();
+
+    let removed = 0;
+    for (const q of tickets) {
+        const videos = [
+            ...(q.attachments || []).filter(isVideoAttachment),
+            ...(q.replies || []).flatMap((r) => (r.attachments || []).filter(isVideoAttachment)),
+        ];
+        if (!videos.length) continue;
+        // timestamps: false — pazhaya ticket ah "pudhusaa maariduchu" nu kaattaadhu
+        await Query.updateOne(
+            { _id: q._id },
+            { $pull: { attachments: { fileType: "video" }, "replies.$[].attachments": { fileType: "video" } } },
+            { timestamps: false },
+        );
+        await destroyAttachments(videos);
+        removed += videos.length;
+    }
+    if (removed) console.log(`[ticket-videos] removed ${removed} video(s) from ${tickets.length} closed ticket(s)`);
+    return removed;
+}
+
+const runVideoCleanup = () =>
+    cleanupClosedTicketVideos().catch((err) => console.error("cleanupClosedTicketVideos error:", err.message));
+const firstVideoCleanup = setTimeout(() => {
+    runVideoCleanup();
+    const every6h = setInterval(runVideoCleanup, 6 * 60 * 60 * 1000);
+    every6h.unref?.();
+}, 60 * 1000);
+firstVideoCleanup.unref?.();
+
+// Image → "image", PDF → "raw" (raw la PDF direct ah open/download aagum), Video → "video"
 const uploadQueryAttachments = async (files) => {
     // Ellaa files um ORE NERAM la upload (munnadi onnu onna — romba late aachu)
     const results = await Promise.allSettled(
         files.map(async (file) => {
             const fileType = QUERY_FILE_TYPES[file.mimetype];
-            const result = await cloudinary.uploader.upload(file.path, {
-                folder: "queries",
-                resource_type: fileType === "pdf" ? "raw" : "image",
-                use_filename: true,
-                unique_filename: true,
-            });
+            const result =
+                fileType === "video"
+                    ? await uploadLargeVideo(file.path)
+                    : await cloudinary.uploader.upload(file.path, {
+                        folder: "queries",
+                        resource_type: fileType === "pdf" ? "raw" : "image",
+                        use_filename: true,
+                        unique_filename: true,
+                    });
             return {
                 url: result.secure_url,
                 publicId: result.public_id,
@@ -5724,15 +5804,22 @@ async function raiseQueryCore(req, res, via = "admin") {
         if (badType) {
             return res.status(400).json({
                 success: false,
-                message: `"${badType.originalname}" is not allowed. Only JPG, PNG, WEBP or PDF.`,
+                message: `"${badType.originalname}" is not allowed. ${QUERY_TYPE_TEXT}`,
             });
         }
-        const tooBig = files.find((f) => f.size > QUERY_MAX_FILE_SIZE);
+        const tooBig = files.find(isTooBig);
         if (tooBig) {
             return res.status(400).json({
                 success: false,
-                message: `"${tooBig.originalname}" is larger than 5 MB`,
+                message: tooBigText(tooBig),
             });
+        }
+        if (files.filter(isVideoFile).length > QUERY_MAX_VIDEOS) {
+            return res.status(400).json({ success: false, message: TOO_MANY_VIDEOS });
+        }
+
+        if (isTotalTooBig(files)) {
+            return res.status(400).json({ success: false, message: TOTAL_TOO_BIG });
         }
 
         // Type spelling check um file upload um ORE NERAM la (onnukkaga onnu wait pannadhu)
@@ -5986,15 +6073,22 @@ async function updateQueryCore(req, res, by = "admin", onlyOwn = false) {
         if (badType) {
             return res.status(400).json({
                 success: false,
-                message: `"${badType.originalname}" is not allowed. Only JPG, PNG, WEBP or PDF.`,
+                message: `"${badType.originalname}" is not allowed. ${QUERY_TYPE_TEXT}`,
             });
         }
-        const tooBig = files.find((f) => f.size > QUERY_MAX_FILE_SIZE);
+        const tooBig = files.find(isTooBig);
         if (tooBig) {
             return res.status(400).json({
                 success: false,
-                message: `"${tooBig.originalname}" is larger than 5 MB`,
+                message: tooBigText(tooBig),
             });
+        }
+        if (files.filter(isVideoFile).length > QUERY_MAX_VIDEOS) {
+            return res.status(400).json({ success: false, message: TOO_MANY_VIDEOS });
+        }
+
+        if (isTotalTooBig(files)) {
+            return res.status(400).json({ success: false, message: TOTAL_TOO_BIG });
         }
 
         // Indha edit la vara puthu files → adutha attachment set (2, 3, ...)
@@ -6095,11 +6189,18 @@ async function saveQueryReply(req, res, from) {
         }
         const badType = files.find((f) => !QUERY_FILE_TYPES[f.mimetype]);
         if (badType) {
-            return res.status(400).json({ success: false, message: `"${badType.originalname}" is not allowed. Only JPG, PNG, WEBP or PDF.` });
+            return res.status(400).json({ success: false, message: `"${badType.originalname}" is not allowed. ${QUERY_TYPE_TEXT}` });
         }
-        const tooBig = files.find((f) => f.size > QUERY_MAX_FILE_SIZE);
+        const tooBig = files.find(isTooBig);
         if (tooBig) {
-            return res.status(400).json({ success: false, message: `"${tooBig.originalname}" is larger than 5 MB` });
+            return res.status(400).json({ success: false, message: tooBigText(tooBig) });
+        }
+        if (files.filter(isVideoFile).length > QUERY_MAX_VIDEOS) {
+            return res.status(400).json({ success: false, message: TOO_MANY_VIDEOS });
+        }
+
+        if (isTotalTooBig(files)) {
+            return res.status(400).json({ success: false, message: TOTAL_TOO_BIG });
         }
         if (staff && !mongoose.isValidObjectId(staff)) {
             return res
@@ -6320,11 +6421,18 @@ async function editQueryReply(req, res, from) {
         }
         const badType = files.find((f) => !QUERY_FILE_TYPES[f.mimetype]);
         if (badType) {
-            return res.status(400).json({ success: false, message: `"${badType.originalname}" is not allowed. Only JPG, PNG, WEBP or PDF.` });
+            return res.status(400).json({ success: false, message: `"${badType.originalname}" is not allowed. ${QUERY_TYPE_TEXT}` });
         }
-        const tooBig = files.find((f) => f.size > QUERY_MAX_FILE_SIZE);
+        const tooBig = files.find(isTooBig);
         if (tooBig) {
-            return res.status(400).json({ success: false, message: `"${tooBig.originalname}" is larger than 5 MB` });
+            return res.status(400).json({ success: false, message: tooBigText(tooBig) });
+        }
+        if (files.filter(isVideoFile).length > QUERY_MAX_VIDEOS) {
+            return res.status(400).json({ success: false, message: TOO_MANY_VIDEOS });
+        }
+
+        if (isTotalTooBig(files)) {
+            return res.status(400).json({ success: false, message: TOTAL_TOO_BIG });
         }
 
         const query = await Query.findById(queryId).select("status replies editHistory editCount raisedBy raisedTo raisedToRole");
@@ -6487,6 +6595,66 @@ const editTourAdminReply = (req, res) => editQueryReply(req, res, "admin");
 
 // DELETE /api/touradmin/queries/:queryId/replies/:replyId
 const deleteTourAdminReply = (req, res) => removeQueryReply(req, res, "admin");
+
+
+// ════════════════════════════════════════════════════════════════
+//  REACTION — reply ku 👍 ❤️ (Teams / WhatsApp maadhiri)
+//  PATCH body: { emoji }  — adhe emoji thirumba kuduthaa eduthudum (on / off)
+// ════════════════════════════════════════════════════════════════
+const MAX_REACTIONS_PER_PERSON = 10;
+
+async function toggleQueryReaction(req, res, from) {
+    try {
+        const { queryId, replyId } = req.params;
+        const emoji = String(req.body?.emoji || "").trim();
+        if (!mongoose.isValidObjectId(queryId) || !mongoose.isValidObjectId(replyId)) {
+            return res.status(400).json({ success: false, message: "Invalid ID" });
+        }
+        if (!REPLY_FROM.includes(from)) {
+            return res.status(400).json({ success: false, message: "Invalid reply source" });
+        }
+        if (!emoji || emoji.length > 16 || /[\s<>"'`]/.test(emoji) || /[A-Za-z0-9]/.test(emoji)) {
+            return res.status(400).json({ success: false, message: "Choose an emoji" });
+        }
+
+        const query = await Query.findOne({ _id: queryId, ...(staffTicketScope(req) || {}) })
+            .select("status replies._id replies.reactions raisedBy raisedTo raisedToRole")
+            .lean();
+        if (!query) return res.status(404).json({ success: false, message: "Query not found" });
+        if (!staffCanReply(req, query)) return res.status(403).json({ success: false, message: FORWARDED_VIEW_ONLY });
+        if (query.status === "close") {
+            return res.status(400).json({ success: false, message: "This ticket is closed — reactions are turned off." });
+        }
+        const reply = (query.replies || []).find((r) => String(r._id) === String(replyId));
+        if (!reply) return res.status(404).json({ success: false, message: "Reply not found" });
+
+        const by = isStaffReq(req)
+            ? { type: "staff", id: req.staff._id, name: req.staff.fullName || "Staff" }
+            : { type: from, id: null, name: from === "admin" ? "Admin" : "Tour admin" };
+        const isMine = (r) => r?.by?.type === by.type && String(r?.by?.id || "") === String(by.id || "");
+        const list = reply.reactions || [];
+        const already = list.some((r) => r.emoji === emoji && isMine(r));
+
+        if (!already && list.filter(isMine).length >= MAX_REACTIONS_PER_PERSON) {
+            return res.status(400).json({ success: false, message: `You can add up to ${MAX_REACTIONS_PER_PERSON} reactions on one reply` });
+        }
+
+        const update = already
+            ? { $pull: { "replies.$[r].reactions": { emoji, "by.type": by.type, "by.id": by.id } } }
+            : { $push: { "replies.$[r].reactions": { emoji, by, at: new Date() } } };
+        await Query.updateOne({ _id: queryId }, update, { arrayFilters: [{ "r._id": new mongoose.Types.ObjectId(replyId) }] });
+
+        const fresh = await Query.findById(queryId).select("replies._id replies.reactions").lean();
+        const now = (fresh?.replies || []).find((r) => String(r._id) === String(replyId));
+        return res.status(200).json({ success: true, reacted: !already, reactions: now?.reactions || [] });
+    } catch (err) {
+        console.error("toggleQueryReaction error:", err);
+        return res.status(500).json({ success: false, message: err.message });
+    }
+}
+
+// PATCH /api/touradmin/queries/:queryId/replies/:replyId/react     body: { emoji }
+const reactTourAdminReply = (req, res) => toggleQueryReaction(req, res, "admin");
 
 // ════════════════════════════════════════════════════════════════
 //  SYNC CHECK — rendu page um auto-refresh aaga
@@ -6727,9 +6895,10 @@ const reopenQuery = async (req, res) => {
 
         // Endha stage la reject aacho (rejectedFrom) adhe stage ku thirumba; pazhaya tickets la illana Processing
         const cur = await Query.findById(queryId).select("rejectedFrom").lean();
-        const backTo = ["open", "pickup", "processing"].includes(cur?.rejectedFrom) ? cur.rejectedFrom : "processing";
+
+        const backTo = cur?.status === "close" ? "processing" : ["open", "pickup", "processing"].includes(cur?.rejectedFrom) ? cur.rejectedFrom : "processing";
         const updated = await Query.findOneAndUpdate(
-            { _id: queryId, status: "reject" }, // Rejected mattum — Closed reopen aagaadhu
+            { _id: queryId, status: { $in: ["reject", "close"] } }, // Closed / Rejected mattum
             {
                 $set: { status: backTo, reopenedAt: new Date(), reopenReason: "" },
                 // Yaaru reopen panna (Admin) — ticket la "Reopened by" nu theriyum
@@ -6751,7 +6920,7 @@ const reopenQuery = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: current.status === "close"
-                    ? "Closed tickets can't be reopened. Only rejected tickets can."
+                    ? "Only closed or rejected tickets can be reopened."
                     : "Only rejected tickets can be reopened.",
             });
         }
@@ -6872,6 +7041,7 @@ export {
     addTourAdminReply,
     editTourAdminReply,
     deleteTourAdminReply,
+    reactTourAdminReply,
     getTourAdminQuerySync,
     getEditHistory,
     getMyEditHistory, // Ticket Landing → My edits
@@ -6885,6 +7055,7 @@ export {
     loadQueryReplies,
     editQueryReply,
     removeQueryReply,
+    toggleQueryReaction,
     getQuerySync,
 
 

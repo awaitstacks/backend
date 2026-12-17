@@ -87,6 +87,7 @@ import {
   pickupEnquiry,
   reopenTourQuery,
   delegateTourQuery,
+  reactAdminReply,
 
 
 } from "../controllers/tourController.js";
@@ -320,6 +321,8 @@ tourRouter.get("/queries/:queryId/replies", authTour, getAdminReplies);
 tourRouter.post("/queries/:queryId/replies", authTour, queryUpload, addAdminReply);
 tourRouter.patch("/queries/:queryId/replies/:replyId", authTour, queryUpload, editAdminReply);
 tourRouter.delete("/queries/:queryId/replies/:replyId", authTour, deleteAdminReply);
+tourRouter.patch("/queries/:queryId/replies/:replyId/react", authTour, reactAdminReply);
+
 
 tourRouter.post("/ocr/aadhaar", authTour, aadhaarUpload, extractAadhaar);
 tourRouter.post("/ocr/payment-screenshot", authTour, paymentScreenshotUpload, uploadPaymentScreenshot);

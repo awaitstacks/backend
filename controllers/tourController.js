@@ -28,6 +28,7 @@ import {
   loadQueryReplies,
   editQueryReply,
   removeQueryReply,
+  toggleQueryReaction,
   getQuerySync,
   raiseQueryCore,
   updateQueryCore,
@@ -7845,14 +7846,11 @@ const reopenTourQuery = async (req, res) => {
       return res.status(403).json({ success: false, message: "Only the person who raised or rejected this ticket can reopen it." });
     }
     const reason = String(req.body?.reason || "").trim().slice(0, 1000); // optional
-    // Reject aanadhu mattum reopen — Close aanadhu mudinjadhu
-    if (q.status === "close") {
-      return res.status(400).json({ success: false, message: "Closed tickets can't be reopened — only rejected ones." });
-    }
+
     // Endha stage la reject aacho adhe stage ku thirumba (pazhaya tickets la rejectedFrom illa → Processing)
-    const backTo = ACTIVE_TICKET.includes(q.rejectedFrom) ? q.rejectedFrom : "processing";
+    const backTo = q.status === "close" ? "processing" : ACTIVE_TICKET.includes(q.rejectedFrom) ? q.rejectedFrom : "processing";
     const updated = await Query.findOneAndUpdate(
-      { _id: queryId, status: "reject" },
+      { _id: queryId, status: { $in: ["reject", "close"] } },
       {
         $set: { status: backTo, reopenedAt: new Date(), reopenReason: reason },
         $push: { reopens: { reason, toStatus: backTo, by: await whoRaised(req), at: new Date() } },
@@ -7992,6 +7990,10 @@ const editAdminReply = (req, res) => editQueryReply(req, res, "touradmin");
 // Avanga anuppuna reply ah mattum delete panna mudiyum.
 const deleteAdminReply = (req, res) => removeQueryReply(req, res, "touradmin");
 
+
+// PATCH /api/tour/queries/:queryId/replies/:replyId/react     body: { emoji }
+const reactAdminReply = (req, res) => toggleQueryReaction(req, res, "touradmin");
+
 // GET /api/tour/queries/sync   (auto-refresh check)
 const getAdminQuerySync = (req, res) => getQuerySync(req, res);
 
@@ -8099,6 +8101,7 @@ export {
   getAdminReplies,
   editAdminReply,
   deleteAdminReply,
+  reactAdminReply,
   getAdminQuerySync,
   raiseTourQuery,
   updateTourQuery,

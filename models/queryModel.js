@@ -21,8 +21,8 @@ const attachmentSchema = new mongoose.Schema(
   {
     url: { type: String, required: true }, // Cloudinary secure URL
     publicId: { type: String, required: true },
-    resourceType: { type: String, enum: ["image", "raw"], required: true },
-    fileType: { type: String, enum: ["image", "pdf"], required: true },
+    resourceType: { type: String, enum: ["image", "raw", "video"], required: true },
+    fileType: { type: String, enum: ["image", "pdf", "video"], required: true },
     fileName: { type: String, trim: true },
     size: { type: Number }, // bytes
     // Attachment 1 = raise pannum bodhu, 2, 3... = ovvoru edit la add aanadhu
@@ -59,6 +59,26 @@ const editHistorySchema = new mongoose.Schema(
 );
 
 // ────────────────────────────────────────────────
+// Reaction — reply ku 👍 ❤️. Yaar: staff (id oda) / admin / touradmin
+// ────────────────────────────────────────────────
+const reactionBySchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ["staff", ...REPLY_FROM], required: true },
+    id: { type: mongoose.Schema.Types.ObjectId, ref: STAFF_REF, default: null },
+    name: { type: String, trim: true, default: "" },
+  },
+  { _id: false },
+);
+const reactionSchema = new mongoose.Schema(
+  {
+    emoji: { type: String, required: true, maxlength: 16 },
+    by: { type: reactionBySchema, required: true },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
+// ────────────────────────────────────────────────
 // Reply (tour admin ↔ admin conversation)
 // ────────────────────────────────────────────────
 const replySchema = new mongoose.Schema(
@@ -69,7 +89,8 @@ const replySchema = new mongoose.Schema(
       default: "",
       maxlength: [2000, "Reply can be at most 2000 characters"],
     },
-    attachments: { type: [attachmentSchema], default: [] }, // reply la photo / PDF
+    attachments: { type: [attachmentSchema], default: [] }, // reply la photo / PDF / video
+    reactions: { type: [reactionSchema], default: [] }, // 👍 ❤️ — pazhaya replies ku empty
     from: { type: String, enum: REPLY_FROM, required: true },
     // Optional — yaar reply pannanga nu staff theriyum na
     staff: { type: mongoose.Schema.Types.ObjectId, ref: STAFF_REF, default: null },
@@ -153,7 +174,7 @@ const querySchema = new mongoose.Schema(
     tnr: { type: String, trim: true, uppercase: true, default: "" },
     priority: { type: String, enum: ["low", "medium", "high"], default: "low" },
     etaDate: { type: Date, default: null },
-    
+
 
     // ────────────────────────────────────────────────
     // Status — raise pannum bodhu "open"

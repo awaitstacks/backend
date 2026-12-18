@@ -2484,7 +2484,7 @@ export const deleteVariant = async (req, res) => {
 //       Cancelled → adhe number + letter (AV012A, AV012B …)
 //       "Skip serial" → eppovum adutha number
 // ════════════════════════════════════════════════════════════════
-const MANUAL_CODE = /^([A-Z]{1,6})(\d{1,4})?$/; // "AV012" / "NEP01" (type panna digits apdiye) or "AV" (→ 001)
+const MANUAL_CODE = /^([A-Z]{1,6})(?:(\d{1,4})([A-Z]{1,2})?)?$/; // "AV012" / "NEP01" / "NEP01A" (kadaisi la letter optional) or "AV" (→ 001)
 
 const NO_TOUR = ["Not linked", "Tour deleted"];
 const blockedMsg = (code) => `Create the tour for ${code} in Add Tour first. Then you can create the next costing.`;
@@ -2568,14 +2568,15 @@ export const createTrip = async (req, res) => {
     if (!variant.code) {
       const typed = clip(req.body.manualCode, 12).toUpperCase().replace(/\s+/g, "");
       const m = MANUAL_CODE.exec(typed);
-      if (!m) return fail(res, "Please enter the first trip code, e.g. AV001 (letters, then the number).");
+      if (!m) return fail(res, "Please enter the first trip code, e.g. AV001 or NEP01A (letters, the number, then an optional letter).");
       const code = m[1];
       const serial = m[2] ? parseInt(m[2], 10) : 1;
       const digits = m[2] ? m[2].length : 3; // NEP01 → 2 digit, apram NEP02, NEP03…
+      const suffix = m[3] || ""; // NEP01A → "A" (pazhaya tour cancel aanadhu)
       if (serial < 1) return fail(res, "The trip number must be 1 or more.");
       const used = await variantModel.findOne({ code, _id: { $ne: variant._id } }).lean();
       if (used) return fail(res, `Code ${code} is already used for "${used.name}".`);
-      const tripCode = formatTripCode(code, serial, "", digits);
+      const tripCode = formatTripCode(code, serial, suffix, digits);
       if (await tripModel.exists({ tripCode })) return fail(res, `Trip code ${tripCode} already exists.`);
       try {
         const set = await variantModel.updateOne({ _id: variant._id, code: { $exists: false } }, { $set: { code } });
@@ -2589,7 +2590,7 @@ export const createTrip = async (req, res) => {
         variantName: variant.name,
         code,
         serial,
-        suffix: "",
+        suffix,
         tripCode,
         tripStartDate,
         vendorStartDate: vendorStartDate || undefined,
@@ -2800,8 +2801,8 @@ export const listTemplates = async (req, res) => {
           // Occurrence — yaarukku + avanga from – to (task la ulla date la irundhu vera na)
           givenTo: isRepeat(t)
             ? occAsg
-                .filter((a) => String(a.template) === String(t._id) && pMap.has(String(a.staff)))
-                .map((a) => ({ ...pMap.get(String(a.staff)), from: a.ownRange ? a.rangeFrom : t.manualDate || "", to: a.ownRange ? a.rangeTo : t.manualEndDate || "", more: a.morePeriods || [] }))
+              .filter((a) => String(a.template) === String(t._id) && pMap.has(String(a.staff)))
+              .map((a) => ({ ...pMap.get(String(a.staff)), from: a.ownRange ? a.rangeFrom : t.manualDate || "", to: a.ownRange ? a.rangeTo : t.manualEndDate || "", more: a.morePeriods || [] }))
             : [],
         };
       }),
@@ -2933,7 +2934,8 @@ export const listAssignments = async (req, res) => {
           // Occurrence — indha aal oda from – to (pala periods irukkalaam)
           ...(isRepeat(a.template) ? { periods: [{ from: a.ownRange ? a.rangeFrom || a.template.manualDate : a.template.manualDate, to: a.ownRange ? a.rangeTo || "" : a.template.manualEndDate || "" }, ...(a.morePeriods || [])] } : {}),
           template: { ...a.template, rule: ruleText(a.template) },
-          staff: staffLite(a.staff), ...(manIds.length && startsOf.has(String(a._id)) ? { starts: startsOf.get(String(a._id)), given: givenOf.get(String(a._id)) } : {}) })),
+          staff: staffLite(a.staff), ...(manIds.length && startsOf.has(String(a._id)) ? { starts: startsOf.get(String(a._id)), given: givenOf.get(String(a._id)) } : {})
+        })),
     });
   } catch (error) {
     return oops(res, error);

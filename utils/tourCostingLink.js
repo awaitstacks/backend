@@ -103,7 +103,7 @@ export const freeCostings = async () => {
   const from = addDays(todayIST(), -60);
   const rows = await tripModel
     .find({ tripStartDate: { $gte: from }, fromOldTour: { $ne: true } })
-    .select("variantName tripCode tripStartDate vendorStartDate tour tourLinkedAt")
+    .select("variant variantName tripCode tripStartDate tripEndDate vendorStartDate tour tourLinkedAt")
     .sort({ tripStartDate: 1, tripCode: 1 })
     .limit(1000)
     .lean();

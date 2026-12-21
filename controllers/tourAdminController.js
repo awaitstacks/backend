@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 
 import tourModel from "../models/tourModel.js";
 import { costingProblem, claimCosting, releaseCosting } from "../utils/tourCostingLink.js";
+import { keptImages, importedFromFor, recountForTour, redateItinerary } from "../utils/tourImport.js";
 import userModel from "../models/userModel.js";
 import Terms from "../models/termModel.js";
 import tourBookingModel from "../models/tourBookingmodel.js";
@@ -292,6 +293,7 @@ const addTour = async (req, res) => {
             boardingPoints,
             deboardingPoints,
             variantPackage,
+            gst,
             costingId,
         } = req.body;
 
@@ -300,6 +302,7 @@ const addTour = async (req, res) => {
         const titleImage = files.titleImage?.[0];
         const mapImage = files.mapImage?.[0];
         const galleryImages = files.galleryImages || [];
+        const kept = await keptImages(req.body);
 
         // Validate required fields
         if (
@@ -312,9 +315,9 @@ const addTour = async (req, res) => {
             !itinerary ||
             !includes ||
             !excludes ||
-            !titleImage ||
-            !mapImage ||
-            galleryImages.length === 0 ||
+            !(titleImage || kept.titleImage) ||
+            !(mapImage || kept.mapImage) ||
+            (galleryImages.length === 0 && kept.galleryImages.length === 0) ||
             !lastBookingDate ||
             !advanceAmount ||
             !boardingPoints ||
@@ -340,11 +343,11 @@ const addTour = async (req, res) => {
         };
 
         // Upload images
-        const titleImageUrl = await uploadImage(titleImage);
-        const mapImageUrl = await uploadImage(mapImage);
-        const galleryImageUrls = await Promise.all(
-            galleryImages.map((img) => uploadImage(img)),
-        );
+        const titleImageUrl = titleImage ? await uploadImage(titleImage) : kept.titleImage;
+        const mapImageUrl = mapImage ? await uploadImage(mapImage) : kept.mapImage;
+        const galleryImageUrls = galleryImages.length
+            ? await Promise.all(galleryImages.map((img) => uploadImage(img)))
+            : kept.galleryImages;
 
         // Parse and validate fields
         let parsedDuration, parsedPrice, parsedAdvance;
@@ -559,6 +562,7 @@ const addTour = async (req, res) => {
                             lastBookingDate: v.lastBookingDate
                                 ? new Date(v.lastBookingDate)
                                 : null,
+                            tripEndDate: /^\d{4}-\d{2}-\d{2}$/.test(String(v.tripEndDate || "")) ? v.tripEndDate : "",
                         };
                     });
                 }
@@ -568,6 +572,11 @@ const addTour = async (req, res) => {
                     message: "Invalid format for variantPackage",
                 });
             }
+        }
+
+        const parsedGst = gst !== undefined && gst !== "" ? Number(gst) : 0;
+        if (isNaN(parsedGst) || parsedGst < 0) {
+            return res.json({ success: false, message: "Invalid GST value" });
         }
 
         // Create tour data object
@@ -584,6 +593,8 @@ const addTour = async (req, res) => {
                 childWithBerth,
                 childWithoutBerth,
             },
+
+            gst: parsedGst,
             advanceAmount: {
                 adult: advanceAdult,
                 child: advanceChild,
@@ -670,8 +681,13 @@ const addTour = async (req, res) => {
             linkedCosting = claim.costing;
             tourData.title = linkedCosting.tripTitle || linkedCosting.variantName;
             tourData.lastBookingDate = new Date(linkedCosting.tripStartDate);
+            tourData.tripEndDate = linkedCosting.tripEndDate || "";
+            const source = await importedFromFor(req.body.importedFromTour);
+            if (source) tourData.importedFrom = source;
             tourData.costing = linkedCosting._id;
             tourData.tripCode = linkedCosting.tripCode;
+            tourData.itinerary = redateItinerary(tourData.itinerary, linkedCosting.tripStartDate);
+            tourData.variantPackage = (tourData.variantPackage || []).map((v) => ({ ...v, itinerary: redateItinerary(v.itinerary, linkedCosting.tripStartDate) }));
         }
 
         // Save tour to database
@@ -682,6 +698,7 @@ const addTour = async (req, res) => {
             if (linkedCosting) await releaseCosting(linkedCosting._id, newTourId);
             throw e;
         }
+        if (linkedCosting) await recountForTour(newTourId);
 
         res.json({
             success: true,

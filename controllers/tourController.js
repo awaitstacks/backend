@@ -5,6 +5,7 @@ import { v2 as cloudinary } from "cloudinary";
 
 import tourModel from "../models/tourModel.js";
 import { costingProblem, claimCosting, releaseCosting } from "../utils/tourCostingLink.js";
+import { keptImages, endDateProblem, importedFromFor, redateItinerary, recountForTour, costingDatesFor } from "../utils/tourImport.js";
 import tourBookingModel from "../models/tourBookingmodel.js";
 import cancellationModel from "../models/cancellationModel.js";
 import manageBookingModel from "../models/manageBookingModel.js";
@@ -1696,6 +1697,11 @@ const updateTourProfile = async (req, res) => {
     if (!tour) {
       return res.json({ success: false, message: "Tour not found" });
     }
+    const costingDates = tour.costing ? await costingDatesFor(tour.costing) : null;
+    if (costingDates) {
+      tour.lastBookingDate = costingDates.start;
+      tour.tripEndDate = costingDates.end;
+    }
 
     // 1. Destructure and get files
     const { titleImage, mapImage, galleryImages } = req.files || {};
@@ -1905,6 +1911,14 @@ const updateTourProfile = async (req, res) => {
               : [],
           };
         });
+        if (tour.costing) {
+          updateFields.variantPackage = updateFields.variantPackage.map((v) => ({
+            ...v,
+            lastBookingDate: tour.lastBookingDate,
+            tripEndDate: tour.tripEndDate || "",
+            itinerary: redateItinerary(v.itinerary, tour.lastBookingDate),
+          }));
+        }
       } catch {
         return res.json({
           success: false,
@@ -1918,7 +1932,13 @@ const updateTourProfile = async (req, res) => {
     if (title && !tour.costing) updateFields.title = title;
     if (remarks) updateFields.remarks = remarks;
     if (batch) updateFields.batch = batch;
-    if (lastBookingDate) updateFields.lastBookingDate = lastBookingDate;
+    if (lastBookingDate && !tour.costing) updateFields.lastBookingDate = lastBookingDate;
+    if (req.body.tripEndDate !== undefined && !tour.costing) {
+      const endDate = String(req.body.tripEndDate || "").slice(0, 10);
+      const endErr = endDateProblem(lastBookingDate || tour.lastBookingDate, endDate);
+      if (endErr) return res.json({ success: false, message: endErr });
+      updateFields.tripEndDate = endDate;
+    }
     if (typeof available !== "undefined") updateFields.available = available;
 
     if (duration) {
@@ -1999,9 +2019,20 @@ const updateTourProfile = async (req, res) => {
         }
       }
     }
+    if (costingDates) {
+      updateFields.lastBookingDate = costingDates.start;
+      updateFields.tripEndDate = costingDates.end;
+    }
+    if (tour.costing && Array.isArray(updateFields.itinerary)) {
+      updateFields.itinerary = redateItinerary(updateFields.itinerary, tour.lastBookingDate);
+    }
 
     // 10. Final update
     await tourModel.findByIdAndUpdate(tourId, { $set: updateFields });
+    if (tour.costing) {
+      const manual = updateFields.completedTripsCount !== undefined && updateFields.completedTripsCount !== (Number(tour.completedTripsCount) || 0);
+      await recountForTour(tour._id, { manual });
+    }
 
     res.json({ success: true, message: "Tour updated successfully" });
   } catch (error) {
@@ -6029,6 +6060,7 @@ const addTour = async (req, res) => {
     const titleImage = files.titleImage?.[0];
     const mapImage = files.mapImage?.[0];
     const galleryImages = files.galleryImages || [];
+    const kept = await keptImages(req.body);
 
     // Validate required fields
     if (
@@ -6041,9 +6073,9 @@ const addTour = async (req, res) => {
       !itinerary ||
       !includes ||
       !excludes ||
-      !titleImage ||
-      !mapImage ||
-      galleryImages.length === 0 ||
+      !(titleImage || kept.titleImage) ||
+      !(mapImage || kept.mapImage) ||
+      (galleryImages.length === 0 && kept.galleryImages.length === 0) ||
       !lastBookingDate ||
       !advanceAmount ||
       !boardingPoints ||
@@ -6070,11 +6102,11 @@ const addTour = async (req, res) => {
     };
 
     // Upload images
-    const titleImageUrl = await uploadImage(titleImage);
-    const mapImageUrl = await uploadImage(mapImage);
-    const galleryImageUrls = await Promise.all(
-      galleryImages.map((img) => uploadImage(img)),
-    );
+    const titleImageUrl = titleImage ? await uploadImage(titleImage) : kept.titleImage;
+    const mapImageUrl = mapImage ? await uploadImage(mapImage) : kept.mapImage;
+    const galleryImageUrls = galleryImages.length
+      ? await Promise.all(galleryImages.map((img) => uploadImage(img)))
+      : kept.galleryImages;
 
     // Parse and validate fields
     let parsedDuration, parsedPrice, parsedAdvance;
@@ -6291,6 +6323,7 @@ const addTour = async (req, res) => {
               lastBookingDate: v.lastBookingDate
                 ? new Date(v.lastBookingDate)
                 : null,
+              tripEndDate: /^\d{4}-\d{2}-\d{2}$/.test(String(v.tripEndDate || "")) ? v.tripEndDate : "",
             };
           });
         }
@@ -6388,8 +6421,13 @@ const addTour = async (req, res) => {
       linkedCosting = claim.costing;
       tourData.title = linkedCosting.tripTitle || linkedCosting.variantName;
       tourData.lastBookingDate = new Date(linkedCosting.tripStartDate);
+      tourData.tripEndDate = linkedCosting.tripEndDate || "";
+      const source = await importedFromFor(req.body.importedFromTour);
+      if (source) tourData.importedFrom = source;
       tourData.costing = linkedCosting._id;
       tourData.tripCode = linkedCosting.tripCode;
+      tourData.itinerary = redateItinerary(tourData.itinerary, linkedCosting.tripStartDate);
+      tourData.variantPackage = (tourData.variantPackage || []).map((v) => ({ ...v, itinerary: redateItinerary(v.itinerary, linkedCosting.tripStartDate) }));
     }
 
     // Save tour to database
@@ -6400,6 +6438,7 @@ const addTour = async (req, res) => {
       if (linkedCosting) await releaseCosting(linkedCosting._id, newTourId);
       throw e;
     }
+    if (linkedCosting) await recountForTour(newTourId);
 
     res.json({
       success: true,

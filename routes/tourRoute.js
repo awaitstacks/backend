@@ -113,6 +113,8 @@ import {
   getAllEnquiriesScoped, pickupEnquiryZone, forwardEnquiry, enquiryGate,
   listFitZones, createFitZone, updateFitZone, deleteFitZone, updateEnquiryZones, gvShareAccess, reopenClosedEnquiry,
 } from "../controllers/fitEnquiryFlowController.js";
+import { ticketUpload, parseTrainTickets } from "../controllers/nameListController.js";
+import { tnrTicketUpload, uploadTnrTickets, listTnrTickets, getTnrTicketFile, updateTnrTicket, deleteTnrTicket } from "../controllers/tnrTicketController.js";
 const authTour = authTourOrStaff();
 
 // Admin login (atoken mattum) → view only. Tour Admin / Staff → munnaadi maadhiriye authTour.
@@ -123,6 +125,11 @@ const authTourOrAdminView = (req, res, next) => {
 };
 const tourRouter = express.Router();
 tourRouter.get("/check-session", authTourStrict, (req, res) => res.json({ success: true }));
+tourRouter.post("/tnr-tickets/:tnr", authTour, tnrTicketUpload, uploadTnrTickets);
+tourRouter.get("/tnr-tickets/:tnr", authTour, listTnrTickets);
+tourRouter.get("/tnr-ticket-file/:id", authTour, getTnrTicketFile);
+tourRouter.patch("/tnr-ticket/:id", authTour, updateTnrTicket);
+tourRouter.delete("/tnr-ticket/:id", authTour, deleteTnrTicket);
 // FIT Enquiry Zones — Tour admin + staff ellarum
 tourRouter.get("/fit-zones", authTourOrAdminView, listFitZones);
 tourRouter.post("/fit-zones", authTour, createFitZone);
@@ -146,6 +153,7 @@ tourRouter.put("/update-tourprofile", authTour, tourUpload, updateTourProfile);
 tourRouter.put("/mark-advancepaid", authTour, markOfflineAdvancePaid);
 tourRouter.put("/mark-balancepaid", authTour, markOfflineBalancePaid);
 tourRouter.put("/update-traveller", authTour, updateTraveller);
+tourRouter.post("/name-list/parse-tickets", authTour, ticketUpload, parseTrainTickets);
 tourRouter.put("/mark-advance-receipt", authTour, markAdvanceReceiptSent);
 tourRouter.put("/mark-balance-receipt", authTour, markBalanceReceiptSent);
 // tourRouter.get("/view-tour-balance/:bookingId", authTour, viewTourBalance);

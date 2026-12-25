@@ -40,3 +40,4 @@ Thumbs.db
 uploads/temp/**
 !uploads/temp/**/
 !uploads/temp/**/.gitkeep
+uploads/tnr-tickets/

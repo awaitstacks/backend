@@ -18,9 +18,13 @@ import {
 } from "../controllers/userController.js";
 import authUser from "../middlewares/authUser.js";
 import { upload } from "../middlewares/multer.js";
+import { listTnrTickets, getTnrTicketFileForTnr } from "../controllers/tnrTicketController.js";
+
+
 
 const userRouter = express.Router();
-
+userRouter.get("/tnr/:tnr/tickets", listTnrTickets);
+userRouter.get("/tnr/:tnr/tickets/:id/file", getTnrTicketFileForTnr);
 userRouter.post("/register", registerUser);
 userRouter.post("/login", loginUser);
 userRouter.get("/get-profile", authUser, getProfile);
